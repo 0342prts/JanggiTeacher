@@ -99,6 +99,22 @@ Object.assign(App, {
     let oppNote = (fresh ? `초는 ${J.setupName('cho', G.cho)}, 한은 ${J.setupName('han', G.han)}로 차렸어요.` : '지난번에 보던 대국을 이어서 봐요.') + (D.lessons.plan ? '' : ' 낯선 말이 나오면: ‘면포’는 가운데 줄에 놓은 포, ‘다리’는 포가 넘는 기물, ‘멱’은 마와 상이 지나가는 길목이에요.'), oppArrows = [];
     for (let i = 0; i < N; i++) {
       if (J.info(fen).over || G.moves.length >= 160) { G.over = true; break; }
+      // 값이 같은 수가 여럿인 조용한 장면은 묻지 않고 빠르게 넘긴다. 한 수가 뚜렷이 좋은 장면에서 멈춘다
+      let skipped = 0, sharp = false;
+      while (skipped < 10) {
+        const q = await Eng.search({ fen, depth: 10, movetime: 700, multipv: 3, tag: 'ai' }); if (!live()) return; if (!q || !q.lines.length) break;
+        if (q.lines.length < 2 || q.lines[0].s - q.lines[1].s >= 45) { sharp = q.lines.length >= 2; break; }
+        const cm = pickNew(fen, q.lines); if (!cm) break;
+        S.title('AI 수 맞히기'); S.say(`좋은 수가 여럿인 조용한 장면은 빠르게 넘겨요. 판의 흐름만 눈으로 따라오세요… (${skipped + 1})`, true); S.note(); S.act();
+        G.moves.push(cm.move); snd('move'); fen = J.push(fen, cm.move); seen.add(J.key(fen)); S.board.set({ fen, last: cm.move, marks: [], arrows: [], moves: [] }, cm.move); await wait(650); if (!live()) return;
+        if (J.info(fen).over || G.moves.length >= 160) break;
+        const r0 = await Eng.search({ fen, depth: 10, movetime: 700, multipv: 3, tag: 'ai' }); if (!live()) return; const hm = r0 && (pickNew(fen, r0.lines) || r0.lines[0]); if (!hm) break;
+        const hx = Coach.whyX(fen, hm.move, hm.pv, 'opp'); oppNote = '상대 AI의 수: ' + hx.text; oppArrows = arrowsOf(hx);
+        G.moves.push(hm.move); snd('move'); fen = J.push(fen, hm.move); seen.add(J.key(fen)); S.board.set({ fen, last: hm.move, marks: [], arrows: [], moves: [] }, hm.move); await wait(650); if (!live()) return; skipped++; Store.save();
+        if (J.info(fen).over || G.moves.length >= 160) break;
+      }
+      if (J.info(fen).over || G.moves.length >= 160) { G.over = true; break; }
+      if (skipped) oppNote = `조용한 장면 ${skipped * 2}수를 넘겼어요. ` + (sharp ? '여기는 한 수가 다른 수보다 뚜렷이 좋은 장면이에요. ' : '') + oppNote; else if (sharp && i > 0) oppNote = '여기는 한 수가 다른 수보다 뚜렷이 좋은 장면이에요. ' + oppNote;
       const cur = fen, legal = J.info(cur).legal.filter((m) => !J.isPass(m)), pa = Eng.search({ fen: cur, depth: 12, movetime: 2500, multipv: 4, tag: 'ai' });
       S.progress(i, N); S.title(`AI 수 맞히기 · 초의 ${Math.floor(G.moves.length / 2) + 1}번째 수`);
       S.say(i === 0 ? '센 AI 둘이 두는 대국이에요. 내가 초(아래쪽)의 AI라면 어디에 둘까요? 생각한 수를 직접 둬 보세요.' : '초의 AI라면 여기서 어디에 둘까요?'); if (oppNote) S.note('info', oppNote);
@@ -128,7 +144,7 @@ Object.assign(App, {
           if (linked && X.solid) S.more(`다음 걸음과 이어진 구상이에요. 상대가 예상대로 받으면 이어서: ${XA.text}`);
           // 내가 한 수 쉰다면 상대가 하려던 일 (엔진이 본 상대의 가장 좋은 수)
           if (!same && grade < 2 || !X.solid) { const f0 = J.flip(cur), z = f0 ? await Eng.search({ fen: f0, depth: 10, movetime: 600, tag: 'ai' }) : null, zl = z && z.lines[0]; if (!live() || res.length !== i + 1 || !done.isConnected) return;
-            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); } } }
+            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text) && /잡아요|잡으려는|노려|노리게|장군|외통/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); } } }
           if (!X.solid && !extra.length && !dp.length && !linked) { const f1 = best.pv[2] && J.push(J.push(cur, best.move), best.pv[1]), X2 = f1 && !J.isPass(best.pv[2]) ? Coach.whyX(f1, best.pv[2], best.pv.slice(2)) : null; S.more(X2 && X2.solid ? `당장의 노림보다 다음 수를 준비하는 자리 잡기예요. 상대가 예상대로 받으면 다음에 이렇게 이어져요: ${X2.text}` : '당장 드러나는 노림은 없는 자리 잡기예요. 왜 다른 수가 아니라 이 수인지는 ‘다른 후보와 견주기’에서 후보마다 상대의 응수와 함께 볼 수 있어요.'); }
         };
         if (same) { snd('ok'); S.say('AI와 같은 수를 뒀어요!', true); reveal('ok'); return; }
