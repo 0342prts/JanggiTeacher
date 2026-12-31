@@ -61,7 +61,7 @@ const Coach = {
     const danger = this.freeCaptures(g, op), after = this.freeCaptures(h, op);
     const saved = danger.filter((d) => d.net >= 2 && !after.some((x) => x.to === (d.to === a ? b : d.to)));
     if (!cap && saved.length) { const d = saved[0]; out.push(d.to === a ? `상대 ${J.jo(this.n(g[d.from]), '이/가')} 노리던 ${J.jo(n, '을/를')} 안전한 곳으로 옮겨요` : g[d.from].toLowerCase() === 'c' && this.between(d.from, d.to, a) ? `상대 포가 ${n}을 다리 삼아 내 ${J.jo(this.n(g[d.to]), '을/를')} 노리고 있었어요. 다리인 ${J.jo(n, '을/를')} 치워서 포의 길을 끊어요`.replace(/(마|차|포|사)을 다리/, '$1를 다리') : this.between(d.from, d.to, b) ? `${J.jo(n, '으로/로')} 길을 막아, 상대 ${J.jo(this.n(g[d.from]), '이/가')} 노리던 내 ${J.jo(this.n(g[d.to]), '을/를')} 구해요` : J.attackers(h, d.to, me).length > J.attackers(g, d.to, me).filter((x) => x !== a).length ? `상대 ${J.jo(this.n(g[d.from]), '이/가')} 노리던 내 ${J.jo(this.n(g[d.to]), '을/를')} 지켜요. 이제 잡히면 되잡을 수 있어요` : inf.check ? `장군을 먼저 불러서, 상대 ${J.jo(this.n(g[d.from]), '이/가')} 내 ${J.jo(this.n(g[d.to]), '을/를')} 잡을 틈을 주지 않아요` : `상대 ${J.jo(this.n(g[d.from]), '이/가')} 노리던 내 ${J.jo(this.n(g[d.to]), '을/를')} 구해요`); }
-    if (!cap && !out.length && p.toLowerCase() !== 'k') { const at0 = J.attackers(g, a, op).filter((x) => this.val(g[x]) >= this.val(p) && g[x].toLowerCase() !== 'k'); if (at0.length && !J.attackers(h, b, op).length) out.push(`상대 ${J.jo(this.n(g[at0[0]]), '이/가')} ${J.jo(n, '을/를')} 겨누고 있었어요. 맞바꾸지 않고 ${J.jo(n, '을/를')} 살려 두려고 비켜요`); }
+    if (!cap && !out.length && p.toLowerCase() !== 'k') { const at0 = J.attackers(g, a, op).filter((x) => this.val(g[x]) >= this.val(p) && g[x].toLowerCase() !== 'k'); if (at0.length && !J.attackers(h, b, op).length) out.push(this.val(g[at0[0]]) === this.val(p) ? `상대 ${J.jo(this.n(g[at0[0]]), '이/가')} ${J.jo(n, '을/를')} 겨누고 있었어요. 맞바꾸지 않고 ${J.jo(n, '을/를')} 살려 두려고 비켜요` : `상대 ${J.jo(this.n(g[at0[0]]), '이/가')} 겨누던 ${J.jo(n, '을/를')} 그 줄에서 빼요`); }
     if (cap && !(was && out.length && /잡아서/.test(out[0]))) out.push(`${J.jo(n, '으로/로')} 상대 ${J.jo(this.n(cap), '을/를')} 잡아요${back ? '' : '. 되잡을 기물이 없어요'}`);
     // 새로 생긴 노림: 옮긴 기물이 직접 노리는 것과, 비켜 줘서 뒤의 기물이 노리게 된 것
     const old = this.freeCaptures(g, me).map((c) => c.from + c.to);
@@ -81,12 +81,13 @@ const Coach = {
     else if (disc.length) out.push(`${how(disc[0])} ${J.jo(this.n(h[disc[0].from]), '이/가')} 상대 ${J.jo(this.n(h[disc[0].to]), '을/를')} 노리게 돼요`);
     else if (direct.length && !cap) out.push(`다음에 상대 ${J.jo(this.n(h[direct[0]]), '을/를')} 잡으려는 수예요`);
     if (!out.length && pv && pv.length > 2) { const g2 = J.push(nf, pv[1]); if (g2 && !J.isPass(pv[2])) { const c2 = J.grid(g2)[J.split(pv[2])[1]]; if (c2 && this.val(c2) >= 3 && this.freeCaptures(J.grid(g2), me).some((c) => c.from + c.to === pv[2])) out.push(`당장은 조용하지만, 상대가 예상대로 받으면 다음에 상대 ${J.jo(this.n(c2), '을/를')} 이득 보며 잡을 수 있어요`); } }
+    const left = !inf.check && !inf.bikjang && !hang && after.find((d) => d.net >= 3 && d.to !== b && danger.some((x) => x.to === d.to && x.from === d.from)); // 노림받는 기물을 그대로 둔 경우
     if (inf.bikjang) out.unshift('두 궁이 마주 보는 빅장이 돼요. 상대는 다른 일보다 빅장부터 풀어야 해요');
     if (hang) { const hn = this.n(h[hang.from]), v = this.val(cap), w = this.val(p); const t2 = cap && v > w ? `상대가 ${J.jo(hn, '으로/로')} 되잡아도 ${v}점을 얻고 ${w}점을 내주니 이득이에요` : cap && v === w ? `상대가 ${J.jo(hn, '으로/로')} 되잡으면 같은 값끼리 맞바꾸게 돼요` : `다만 옮긴 자리의 ${J.jo(n, '은/는')} 상대 ${J.jo(hn, '이/가')} 잡을 수 있어요`; if (cap && v >= w && out.length >= 2) out.splice(1, 0, t2); else out.push(t2); }
-    const solid = out.length > 0;
-    if (out.length < 2 && !hang) { const fs = this.facts(g, h, a, b, p, out.join(' ')).filter((f) => !f.from || !arrows.some((z) => z.from === f.from && z.to === f.to)); for (const f of fs.slice(0, out.length ? 1 : 2)) { out.push(f.t); if (f.from) arrows.push({ from: f.from, to: f.to, k: 'good' }); } if (fs.length) return R(this.flipView(out.slice(0, hang ? 3 : 2).join('. ').replace(/\.\. /g, '. ') + '.', view), true, arrows); }
+    const solid = out.length > 0; const tail = left ? ` 상대 ${J.jo(this.n(h[left.from]), '이/가')} 노리는 내 ${J.jo(this.n(h[left.to]), '은/는')} 그대로 뒀어요. 그것을 지키는 것보다 이 수가 더 크다고 본 거예요.` : '';
+    if (out.length < 2 && !hang) { const fs = this.facts(g, h, a, b, p, out.join(' ')).filter((f) => !f.from || !arrows.some((z) => z.from === f.from && z.to === f.to)); for (const f of fs.slice(0, out.length ? 1 : 2)) { out.push(f.t); if (f.from) arrows.push({ from: f.from, to: f.to, k: 'good' }); } if (fs.length) return R(this.flipView(out.slice(0, hang ? 3 : 2).join('. ').replace(/\.\. /g, '. ') + '.' + tail, view), true, arrows); }
     if (!out.length) out.push(this.shape(g, h, a, b, p));
-    return R(this.flipView(out.slice(0, hang ? 3 : 2).join('. ').replace(/\.\. /g, '. ') + '.', view), solid, arrows);
+    return R(this.flipView(out.slice(0, hang ? 3 : 2).join('. ').replace(/\.\. /g, '. ') + '.' + tail, view), solid, arrows);
   },
   /* 왜 그 칸으로 못 가는지 */
   cant(g, a, b) {
