@@ -1,0 +1,118 @@
+/* 대국: 코치가 곁에서 묻고(미리 확인), 끝나면 가장 큰 실수 세 장면만 되짚는다 */
+'use strict';
+const COACH = { full: ['꼼꼼히', '노림을 알려 주고, 큰 실수는 두기 전에 말려 줘요'], light: ['조용히', '묻기 전에는 말하지 않고, 끝나고 되짚어 줘요'], off: ['없이', '힌트도 없이 실전처럼 둬요'] };
+const Play = {
+  cfg: null, G: null,
+  setup() {
+    const main = $('#main'); main.className = 'page'; main.textContent = ''; document.body.classList.remove('focus'); const D = Store.d;
+    this.cfg = this.cfg || Object.assign({ me: 'cho', cho: 'masang', han: 'sangma', coach: App.set.coach, off: '' }, D.playCfg || {}); const c = this.cfg; c.lv = c.lv || D.level;
+    const seg = (key, opts) => el('div', { class: 'seg', role: 'radiogroup' }, opts.map(([v, t]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(c[key] === v), class: c[key] === v ? 'on' : '', on: { click: () => { c[key] = v; this.setup(); } } }, t)));
+    const lv = el('input', { type: 'range', min: 1, max: 10, value: c.lv, id: 'lv', on: { input: (e) => { c.lv = +e.target.value; $('#lvt').textContent = `${c.lv}단계 · ${LEVELS[c.lv].n}`; $('#lvd').textContent = lvText(c.lv); } } });
+    const lvText = (n) => (n === D.level ? '지금 실력에 맞춘 추천 단계예요.' : n < D.level ? '추천보다 쉬운 상대예요.' : '추천보다 센 상대예요.');
+    const saved = D.game && D.game.moves.length ? el('div', { class: 'resume' }, el('div', {}, el('b', {}, '두던 대국이 있어요'), el('span', {}, `${LEVELS[D.game.lv].n} 상대 · ${D.game.moves.length}수째`)), btn('이어 두기', () => this.resume(D.game), 'pri')) : null;
+    main.append(...[el('h1', {}, '대국'), saved, el('div', { class: 'form' },
+      el('label', { for: 'lv' }, '상대'), el('div', {}, el('b', { id: 'lvt', class: 'big' }, `${c.lv}단계 · ${LEVELS[c.lv].n}`), lv, el('p', { class: 'sub', id: 'lvd' }, lvText(c.lv))),
+      el('label', {}, '코치'), el('div', {}, seg('coach', Object.keys(COACH).map((k) => [k, COACH[k][0]])), el('p', { class: 'sub' }, COACH[c.coach][1]))),
+    btn('대국 시작', () => this.start(), saved ? 'wide' : 'pri wide'),
+    el('details', { class: 'more', open: this.open || null, on: { toggle: (e) => { this.open = e.target.open; } } }, el('summary', {}, '진영·상차림·접장기 바꾸기'), el('div', { class: 'form' },
+      el('label', {}, '내 진영'), seg('me', [['cho', '초 (먼저)'], ['han', '한 (덤 1.5)']]),
+      el('label', {}, '내 상차림'), seg(c.me, Object.keys(J.SETUPS).map((k) => [k, J.SETUPS[k].short])),
+      el('label', {}, '상대 상차림'), seg(J.other(c.me), Object.keys(J.SETUPS).map((k) => [k, J.SETUPS[k].short])),
+      el('label', {}, '접장기'), el('div', {}, seg('off', [['', '없음'], ['n', '마 떼기'], ['r', '차 떼기'], ['rr', '차 둘 떼기']]), el('p', { class: 'sub' }, '상대가 기물을 떼고 둬요. 실력 차가 있을 때 쓰는 오래된 공부 방법이에요.'))))].filter(Boolean));
+    Store.d.playCfg = Object.assign({}, c, { lv: null }); Store.save();
+  },
+  start() {
+    const c = this.cfg; let fen = J.startFen(J.SETUPS[c.cho].cho, J.SETUPS[c.han].han);
+    if (c.off) { const g = J.grid(fen), op = J.other(c.me); let need = c.off; for (const ch of need) { const s = Object.keys(g).find((q) => J.sideOf(g[q]) === op && g[q].toLowerCase() === ch); delete g[s]; } fen = J.toFen(g, 'cho'); }
+    App.set.coach = c.coach; this.begin({ start: fen, moves: [], me: c.me, lv: c.lv, coach: c.coach, miss: [], took: 0, off: c.off });
+  },
+  resume(g) { this.begin(g); },
+  fens(G) { const out = [G.start]; for (const m of G.moves) out.push(J.push(out[out.length - 1], m)); return out; },
+  /* 대국 끝 판정은 처음부터 둔 수로 (연속 한수쉼·빅장 처리 때문) */
+  state(G) {
+    const b = new J.FF.Board('janggi', G.start); for (const m of G.moves) b.push(m); const s = { over: b.isGameOver(), result: b.result(), check: b.isCheck(), bik: b.isBikjang() }; b.delete();
+    const f = this.fens(G), last = J.key(f[f.length - 1]), rep = f.filter((x) => J.key(x) === last).length; s.rep = rep; const pt = () => { const p = J.score(f[f.length - 1]); return p.cho > p.han + 1.5 ? '1-0' : '0-1'; };
+    if (!s.over && (rep >= 4 || G.moves.length >= 240)) { s.over = true; s.result = pt(); s.by = rep >= 4 ? '같은 모양이 네 번 나와 점수로 승부를 가렸어요.' : '수가 길어져 점수로 승부를 가렸어요.'; }
+    else if (s.over && !J.isMate(f[f.length - 1])) s.by = '남은 기물 점수로 승부를 가렸어요.'; return s;
+  },
+  async begin(G) {
+    this.G = G; App.tok++; const tok = App.tok; const S = Stage({ title: `${LEVELS[G.lv].n} 상대`, exit: () => App.go('play') }); this.S = S; this.tok = tok;
+    S.denied = (q) => { const p = S.board.g[q]; if (p && J.sideOf(p) !== G.me && !this.busy) S.note('info', '상대 기물이에요. 내 기물을 먼저 누르세요.'); };
+    S.moveFn = (m) => this.mine(m); this.refresh();
+    if (!Eng.ready) { S.say('상대를 부르고 있어요…'); await Eng.boot; if (tok !== App.tok) return; if (!Eng.ready) { S.say(App.engineMsg()); return; } }
+    this.turn();
+  },
+  save() { Store.d.game = this.G.over ? null : this.G; Store.save(); },
+  refresh(extra, anim) {
+    const G = this.G, f = this.fens(G), fen = f[f.length - 1]; this.fen = fen; const mine = J.stm(fen) === G.me && !this.busy && !G.over;
+    this.S.board.set(Object.assign({ fen, flip: !!G.flip !== (G.me === 'han'), last: G.moves[G.moves.length - 1] || null, marks: [], arrows: [], moves: mine ? J.info(fen).legal.filter((m) => !J.isPass(m)) : [] }, extra), anim);
+    const p = J.score(fen), a = G.me === 'cho' ? p.cho : p.han + 1.5, b = G.me === 'cho' ? p.han + 1.5 : p.cho; this.S.below.textContent = '';
+    this.S.below.append(el('div', { class: 'score' }, el('span', {}, `${G.moves.length}수째`), el('span', {}, '나 ', el('b', {}, String(a)), ' : ', el('b', {}, String(b)), ' 상대')));
+  },
+  async turn(anim) {
+    const G = this.G, tok = this.tok, S = this.S, st = this.state(G); this.save(); if (st.over) return this.finish(st); this.refresh({}, anim); const fen = this.fen;
+    if (J.stm(fen) !== G.me) { this.busy = true; this.refresh(); S.act(); S.say('상대가 생각하고 있어요…', true); const m = await aiPick(fen, G.lv); this.busy = false; if (tok !== App.tok || G !== this.G || !m) return; G.moves.push(m); snd('move'); return this.turn(m); }
+    this.an = null; this.hint = 0; S.say(this.greet(fen, st), true); if (st.rep === 3) S.note('warn', '같은 모양이 세 번째예요. 한 번 더 나오면 점수로 끝나요.'); this.buttons(); if (G.coach === 'full') this.point(fen, st);
+    const an = await Eng.search({ fen, depth: 11, movetime: 1500, multipv: 3, tag: 'me' }); if (tok === App.tok && this.fen === fen) this.an = an;
+  },
+  /* 내 차례에 코치가 하는 말: 장군 → 상대의 뜻 → 초반 할 일 순서로 하나만 */
+  greet(fen, st) {
+    const G = this.G; if (st.check) return '장군이에요! 피하기, 막기, 잡기 가운데 골라 보세요.'; if (st.bik) return '빅장이에요. 두 궁이 마주 보고 있어요. 비켜서거나, 한수쉼으로 받아들일 수 있어요.';
+    if (G.coach !== 'full') return '내 차례예요.'; if (!G.moves.length) return '먼저 두세요. 차길 열기, 마 내보내기, 궁 안정. 이 세 가지부터 하면 돼요.';
+    const f = this.fens(G), m = G.moves[G.moves.length - 1]; const fc = Coach.freeCaptures(J.grid(fen), J.other(G.me)).filter((c) => c.net >= 3);
+    if (fc.length) { const g = J.grid(fen); return `조심하세요. 상대 ${J.jo(J.pieceName(g[fc[0].from]), '이/가')} 내 ${J.jo(J.pieceName(g[fc[0].to]), '을/를')} 노리고 있어요.`; }
+    const mine = Coach.freeCaptures(J.grid(fen), G.me).filter((c) => c.net >= 3); if (mine.length) return '상대 기물 하나가 잡힐 자리에 있어요. 찾아보세요.';
+    if (G.moves.length < 16) { const todo = this.opening(J.grid(fen)); if (todo) return todo; }
+    return '상대의 뜻: ' + (J.isPass(m) ? '한 수 쉬었어요.' : Coach.why(f[f.length - 2], m));
+  },
+  opening(g) {
+    const me = this.G.me, up = me === 'cho', R = up ? 'R' : 'r', N = up ? 'N' : 'n', h = up ? 1 : 10, cr = ['a' + h, 'i' + h];
+    if (cr.every((s) => g[s] === R && J.reach(g, s).length <= 2) && cr.some((s) => g[s] === R)) return '아직 차가 갇혀 있어요. 구석 졸을 옆으로 비켜 길을 열어 보세요.'.replace('졸', up ? '졸' : '병');
+    if (Object.keys(g).filter((s) => g[s] === N && J.R(s) === h).length === 2) return '마가 둘 다 첫 줄에 있어요. 하나를 내보낼 때예요.'; return null;
+  },
+  point(fen, st) {
+    if (st.check) return; const g = J.grid(fen), c = Coach.freeCaptures(g, J.other(this.G.me)).filter((x) => x.net >= 3)[0]; if (c) this.S.board.set({ arrows: [{ from: c.from, to: c.to, k: 'bad' }], keepSel: 1 });
+  },
+  buttons() {
+    const G = this.G, S = this.S; const more = el('details', { class: 'menu' }, el('summary', { class: 'btn quiet' }, '더보기'), el('div', { class: 'pop' },
+      btn('한수쉼', () => { const p = J.passOf(this.fen); if (p) this.mine(p); else S.note('info', '지금은 쉴 수 없어요.'); }, 'item'), btn('판 뒤집기', () => { G.flip = !G.flip; this.refresh(); this.buttons(); }, 'item'),
+      btn('연구실에서 분석', () => App.toLab(G), 'item'), btn('기권하기', () => { S.note('warn', '이 대국을 여기서 끝낼까요?'); S.act(btn('계속 두기', () => { S.note(); this.buttons(); }, 'pri'), btn('기권', () => this.finish({ result: G.me === 'cho' ? '0-1' : '1-0', by: '기권했어요. 그래도 배울 장면은 남아 있어요.' }), 'quiet')); }, 'item')));
+    S.act(G.coach !== 'off' && btn('힌트', () => this.giveHint(), ''), btn('무르기', () => this.back(), 'quiet'), more);
+  },
+  giveHint() {
+    const S = this.S, A = this.an; if (!A || !A.lines.length) { S.note('info', '잠깐만요, 수를 읽고 있어요. 곧 다시 눌러 주세요.'); return; } this.G.took++; this.hint++; const m = A.lines[0].move, [a, b] = J.split(m), g = J.grid(this.fen);
+    if (J.isPass(m)) { S.note('info', '지금은 한 수 쉬는 것도 좋아요(더보기 → 한수쉼).'); return; }
+    if (this.hint === 1) { const mate = A.lines[0].mate; S.note('info', mate > 0 && mate <= 3 ? `${['', '한', '두', '세'][mate]} 수 외통이 보여요!` : Coach.freeCaptures(g, J.other(this.G.me)).some((c) => c.net >= 3) ? '먼저 노림받는 기물부터 챙기세요.' : g[b] ? '잡아서 이득이 되는 곳이 있어요.' : '급한 싸움은 없어요. 덜 움직인 기물을 살펴보세요.'); } else if (this.hint === 2) { S.note('info', `${J.jo(J.pieceName(g[a]), '을/를')} 움직여 보세요.`); S.board.set({ marks: [{ sq: a, k: 'hint' }], arrows: [] }); } else { S.note('info', Coach.why(this.fen, m, A.lines[0].pv)); S.board.set({ marks: [], arrows: [{ from: a, to: b, k: 'good' }] }); }
+  },
+  back() { const G = this.G; if (this.busy) return; let n = J.stm(this.fen) === G.me ? 2 : 1; if (G.moves.length < n) { this.S.note('info', '아직 무를 수가 없어요.'); return; } G.moves.splice(-n); G.took++; Eng.cancel(); this.S.note(); this.turn(); },
+  async mine(m) {
+    const G = this.G, tok = this.tok, S = this.S, fen = this.fen; if (this.busy || G.over) return; this.busy = true; const nf = J.push(fen, m); if (!nf) { this.busy = false; return; } snd('move'); S.note(); S.act(); S.board.set({ fen: nf, last: m, moves: [], marks: [], arrows: [] }, m);
+    if (J.isMate(nf)) { this.busy = false; G.moves.push(m); return this.turn(m); }
+    let A = this.an; if (!A) { Eng.cancel('me'); A = await Eng.search({ fen, depth: 8, movetime: 500, multipv: 3, tag: 'me' }); } if (tok !== App.tok) return;
+    let loss = 0, r = null; if (A && A.lines.length && A.lines[0].move !== m) { r = await Eng.search({ fen: nf, depth: 9, movetime: 600, tag: 'me' }); if (tok !== App.tok) return; if (r && r.lines.length) { const cl = (v) => Math.max(-2500, Math.min(2500, v)); loss = cl(A.lines[0].s) + cl(r.lines[0].s); } }
+    this.busy = false; const best = A && A.lines[0]; if (loss >= 170 && best && !J.isPass(best.move)) { const e = { fen, played: m, sol: [best.move], pv: best.pv.slice(0, 5), alt: A.lines.filter((x) => best.s - x.s <= 60).map((x) => x.move), loss: Math.round(loss), ply: G.moves.length }; G.miss = G.miss.filter((x) => x.ply !== e.ply).concat(e); }
+    if (loss >= 230 && G.coach === 'full' && !this.sure) {
+      const L = r.lines[0], t = Coach.punish(fen, m, L.move, L.pv) || (best.mate > 0 ? '외통으로 이길 수 있는 장면이었어요.' : L.mate > 0 ? '이렇게 두면 상대가 외통으로 몰아올 수 있어요.' : best && J.grid(fen)[J.split(best.move)[1]] ? '더 큰 이득을 볼 수 있는 자리가 있어요.' : '이 수는 몇 수 뒤에 기물 하나만큼 손해가 돼요.');
+      const [a, b] = J.split(L.move); snd('no'); S.say('이 수, 한 번만 더 볼까요?', true); S.note('warn', t); if (a !== b && !(best.mate > 0)) S.board.set({ arrows: [{ from: a, to: b, k: 'bad' }] });
+      S.act(btn('다시 생각하기', () => { S.note(); this.turn(); }, 'pri'), btn('그대로 두기', () => { S.note(); G.moves.push(m); this.turn(); }, 'quiet')); return;
+    }
+    G.moves.push(m); this.turn();
+  },
+  finish(st) {
+    const G = this.G, S = this.S, D = Store.d; G.over = true; Eng.cancel(); D.game = null; const win = (st.result === '1-0') === (G.me === 'cho'), draw = st.result === '1/2-1/2'; this.refresh(); snd(win ? 'ok' : 'no');
+    D.games.push({ d: Store.today(), lv: G.lv, win, n: G.moves.length }); D.games = D.games.slice(-60); let lvMsg = '';
+    if (!G.off && G.moves.length > 9 && G.lv === D.level) { const key = win ? 'w' : 'l'; D.wins = { w: win ? (D.wins.w || 0) + (G.took <= 4 ? 1 : 0.5) : 0, l: win ? 0 : (D.wins.l || 0) + 1 }; if (D.wins.w >= 2 && D.level < 10) { D.level++; D.wins = {}; lvMsg = ` 다음 상대는 ${D.level}단계 ‘${LEVELS[D.level].n}’로 올릴게요.`; } else if (key === 'l' && D.wins.l >= 2 && D.level > 1) { D.level--; D.wins = {}; lvMsg = ` 다음에는 ${D.level}단계 ‘${LEVELS[D.level].n}’와 편하게 둬 봐요.`; } if (this.cfg) this.cfg.lv = D.level; }
+    Store.mark('play'); const top = G.miss.slice().sort((a, b) => b.loss - a.loss).slice(0, 3).sort((a, b) => a.ply - b.ply);
+    top.forEach((x) => Store.miss('g' + Date.now().toString(36) + x.ply, { t: 'my', fen: x.fen, sol: x.sol, alt: x.alt, pv: x.pv, d: D.rating }));
+    S.title('대국 끝'); S.say(draw ? '비겼어요.' : win ? '이겼어요!' : '졌어요. 어디서 갈렸는지 볼까요?'); S.note(); const mt = J.isMate(this.fen);
+    S.note('info', (st.by || (mt ? Coach.mateFacts(this.fen).text : '')) + lvMsg); if (mt) S.board.set({ marks: Coach.mateFacts(this.fen).cover.map((q) => ({ sq: q, k: 'x' })) });
+    if (top.length) S.below.append(el('p', { class: 'sub' }, `승부가 갈린 장면 ${top.length}개를 골랐어요. 지금 다시 풀고, 복습에서도 만나요.`)); else S.below.append(el('p', { class: 'sub' }, G.moves.length > 9 ? '큰 실수가 없었어요. 아주 단단하게 뒀네요.' : ''));
+    S.act(btn('새 대국', () => App.go('play'), top.length ? 'quiet' : 'pri'), btn('연구실', () => App.toLab(G), 'quiet'), top.length && btn('장면 다시 풀기', () => this.review(top), 'pri'));
+  },
+  async review(top) {
+    App.tok++; const tok = App.tok, S = Stage({ title: '대국 되짚기', exit: () => App.go('play') });
+    for (let i = 0; i < top.length; i++) { S.progress(i, top.length); const x = top[i]; const nf = J.push(x.fen, x.played); const r = nf ? await Eng.search({ fen: nf, depth: 9, movetime: 500 }) : null; if (tok !== App.tok) return; const why = r && r.lines[0] && Coach.punish(x.fen, x.played, r.lines[0].move, r.lines[0].pv); const g = J.grid(x.fen);
+      await runPuzzle(S, { t: 'my', fen: x.fen, sol: x.sol, alt: x.alt, pv: x.pv }, { ask: `${x.ply + 1}수째, 여기서 ${J.jo(J.pieceName(g[J.split(x.played)[0]]), '을/를')} 뒀어요. ${why ? why.replace(/^이렇게 두면/, '그러면').replace(/요\.$/, '요.') + ' ' : ''}더 좋은 수를 찾아보세요.` }); if (tok !== App.tok) return; }
+    S.progress(top.length, top.length); S.say('되짚기 끝. 이 장면들은 복습에 넣어 뒀어요.'); S.note(); S.act(btn('새 대국', () => App.go('play'), 'quiet'), btn('오늘로 돌아가기', () => App.go('home'), 'pri'));
+  },
+};
