@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext()).newPage(); let err = 0; p.on('pageerror', (e) => { err++; console.log('오류', e.message); });
-  await p.goto('http://localhost:8765/'); await p.waitForSelector('.pick'); await p.evaluate(() => { Store.d.start = 'basic'; Store.d.rating = +(new URLSearchParams(location.search).get('r') || 700); App.set.sound = false; }); await p.waitForFunction(() => Eng.ready);
+  await p.goto('http://localhost:8765/'); await p.waitForSelector('.pick'); await p.evaluate(() => { Store.d.start = 'basic'; LESSONS.forEach((l) => { Store.d.lessons[l.id] = { skip: true }; }); Store.d.rating = +(new URLSearchParams(location.search).get('r') || 700); App.set.sound = false; }); await p.waitForFunction(() => Eng.ready);
   for (const kind of process.argv.slice(2)) {
     await p.evaluate((k) => { Store.d.rating = k === 'mate' ? 1100 : Store.d.rating; App.go('drill/' + k); }, kind); await p.waitForTimeout(200); let wrong = kind !== 'review', n = 0, done = false; const t0 = Date.now();
     while (Date.now() - t0 < 50000) {

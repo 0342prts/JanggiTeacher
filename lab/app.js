@@ -459,12 +459,18 @@ function drawGrid(svg) {
     const t = svgEl('text', { x: OX + c * CELL - 4, y: OY + 9 * CELL + 32 }, lab); t.textContent = f + 1;
   }
 }
+let LAB_TAG = false; try { LAB_TAG = (JSON.parse(localStorage.getItem('janggi-study-2') || '{}').set || {}).pieces !== 'hanja'; } catch (e) { /* 표시 없이 */ }
 function drawPieces(svg, fen, size) {
   const g = fenGrid(fen);
   for (const sq in g) {
     const p = g[sq]; const [x, y] = xy(sq);
     const big = p.toLowerCase() === 'k'; const s = (big ? 1.12 : 1) * size;
     svgEl('image', { href: 'pieces/' + (p === p.toUpperCase() ? 'blue_' : 'red_') + PIECE_IMG[p.toLowerCase()] + '.svg', x: x - s / 2, y: y - s / 2, width: s, height: s, class: 'piece' }, svg);
+    if (LAB_TAG) { // 공부방 설정에서 한글 표시를 골랐으면 여기서도 한글 이름표를 붙인다
+      const r = size * 0.2, cx = x + s * 0.3, cy = y + s * 0.3, cho = p === p.toUpperCase();
+      svgEl('circle', { cx, cy, r, fill: cho ? '#1d4fb8' : '#c0271f', stroke: '#fff', 'stroke-width': 1.5, 'pointer-events': 'none' }, svg);
+      const t = svgEl('text', { x: cx, y: cy + r * 0.38, 'text-anchor': 'middle', 'font-size': r * 1.15, 'font-weight': 700, fill: '#fff', 'pointer-events': 'none' }, svg); t.textContent = p === 'p' ? '병' : ({ k: '궁', r: '차', c: '포', n: '마', b: '상', a: '사', p: '졸' })[p.toLowerCase()];
+    }
   }
 }
 function arrow(svg, from, to, color, opacity, width, label, dashed) {

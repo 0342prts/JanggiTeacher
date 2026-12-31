@@ -54,3 +54,5 @@ nav a, .gear { display: flex; align-items: center; padding: 0 14px; color: var(-
 .fb.gain { background: var(--pine-l); color: var(--pine-d); font-weight: 600; } .fb.tip { background: none; padding: 6px 2px; color: var(--mute); font-size: 15px; } .more-t { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid #0001; } .body { padding-right: 8px; }
 .seg button { white-space: nowrap; } .stat .goal { font-size: 14px; color: var(--mute); display: block; font-weight: 400; }
 .verdict { display: flex; gap: 10px; align-items: baseline; } .verdict b { font-size: 20px; }
+
+.plan .go { font-style: normal; color: var(--pine); font-size: 14px; font-weight: 600; white-space: nowrap; }

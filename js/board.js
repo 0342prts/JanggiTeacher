@@ -87,7 +87,7 @@ class Board {
     if (this.opt.onTap && this.opt.onTap(sq) === true) return;
     if (this.sel && this.dests().includes(sq)) { const m = this.sel + sq; this.sel = null; this.opt.onMove(m); return; }
     const was = this.sel; this.sel = this.movable(sq) && sq !== was ? sq : null;
-    if (!this.sel && this.opt.onBad && this.st.moves.length && sq !== was) this.opt.onBad(was ? 'dest' : this.g[sq] && !this.movable(sq) ? 'piece' : 'empty', sq);
+    if (!this.sel && this.opt.onBad && this.st.moves.length && sq !== was) { this.opt.onBad(was ? 'dest' : this.g[sq] && !this.movable(sq) ? 'piece' : 'empty', sq, was); if (was) this.sel = was; }
     this.draw();
   }
   bind() {
