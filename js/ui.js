@@ -38,11 +38,11 @@ function Stage(o) {
     tip(t) { if (fb.textContent && !fb.classList.contains('tip')) { let x = $('.tipline', fb); if (!x) fb.append(x = el('span', { class: 'more-t tipline' })); x.textContent = t; return; } fb.className = 'fb tip'; fb.textContent = t; },
     more(t) { if (t && fb.textContent) fb.append(el('span', { class: 'more-t' }, t)); },
   };
-  S.board = new Board(host, { onMove: (m, dragged) => S.moveFn && S.moveFn(m, dragged), onTap: (q) => (S.tapFn ? S.tapFn(q) : false), onBad: (kind, q, from) => { if (S.bad) return S.bad(kind, q, from); const p = S.board.g[q]; S.tip(kind === 'dest' ? Coach.cant(S.board.g, from, q) + ' 점이 찍힌 칸에서 골라 보세요.' : kind === 'piece' && p && S.board.st.moves.some((m) => S.board.g[J.split(m)[0]] && J.sideOf(S.board.g[J.split(m)[0]]) !== J.sideOf(p)) ? '그건 상대 기물이에요. 먼저 내 기물을 누르세요.' : kind === 'piece' ? '그 기물은 지금 움직일 수 없어요.' : '먼저 움직일 기물을 누르고, 그다음 갈 칸을 누르세요.'); } });
+  S.board = new Board(host, { onMove: (m, dragged) => S.moveFn && S.moveFn(m, dragged), onTap: (q) => (S.tapFn ? S.tapFn(q) : false), onBad: (kind, q, from) => { if (S.bad) return S.bad(kind, q, from); const p = S.board.g[q]; S.tip(kind === 'dest' ? Coach.cant(S.board.g, from, q) + ' 점이 찍힌 칸에서 골라 보세요.' : kind === 'piece' && p && S.board.st.moves.some((m) => S.board.g[J.split(m)[0]] && J.sideOf(S.board.g[J.split(m)[0]]) !== J.sideOf(p)) ? '그건 상대 기물이에요. 먼저 내 기물을 누르세요.' : kind === 'piece' ? (Coach.stuck(S.board.st.fen, q) || '그 기물은 지금 움직일 수 없어요.') : J.info(S.board.st.fen).check ? '지금은 장군이에요. 장군을 막거나 피하는 수만 둘 수 있어요. 점이 생기는 기물을 찾아보세요.' : '먼저 움직일 기물을 누르고, 그다음 갈 칸을 누르세요.'); } });
   App.stage = S; return S;
 }
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || e.repeat || e.target.closest('button,a,input,select,dialog,summary')) return; if (e.target.closest('svg') && App.stage && App.stage.board.kb) return; const b = $('.acts .pri'); if (b) b.click();
+  if (e.key !== 'Enter' || e.repeat || e.target.closest('button,a,input,select,dialog,summary')) return; if (e.target.closest('svg') && App.stage && App.stage.board.kb) return; const b = $('.acts .pri'); if (b) { e.preventDefault(); b.click(); } // preventDefault: 새로 초점을 받은 다음 버튼까지 같은 Enter로 눌리는 것을 막는다
 });
 
 const KIND = { m1: '한 수 외통', m2: '두 수 외통', m3: '세 수 외통', free: '공짜 잡기', def: '노림 막기', fork: '양걸이', chk: '장군 이용', trade: '이득 교환', plan: '노림 만들기', my: '내 대국 복습' };
