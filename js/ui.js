@@ -112,7 +112,7 @@ function candView(S, fen, cands, alive, pick) {
       if (!alive() || !open) return; cur = i; bs.forEach((b, k) => b.classList.toggle('on', k === i)); const c = cands[i], [a, b] = J.split(c.move);
       S.board.set({ fen: J.push(fen, c.move), last: c.move, marks: [], arrows: [{ from: a, to: b, k: 'good' }], moves: [] });
       const line = btn('이 수순 넘겨 보기', () => playLine(S, fen, c.pv, alive, { me: J.stm(fen), plain: i > 0, title: i ? '이 후보를 뒀을 때 AI가 예상하는 수순이에요.' : 'AI의 수 뒤에 예상되는 수순이에요.' }), 'quiet'), cl = btn('돌아가기', close, 'pri');
-      S.act(c.pv.length >= 2 && line, cl);
+      S.act(c.pv.length >= 2 && line, cl); cl.focus({ preventScroll: true });
       if (i === 0) { put([`AI의 수: ${Coach.whyX(fen, c.move, c.pv).text}`, '다른 후보를 눌러 이 수와 어디서 갈리는지 보세요.']); return; }
       if (!cache[i]) { put(['이 후보를 AI의 수와 견주어 보고 있어요…']); Eng.cancel('cand'); const r = await Coach.versus(fen, X, c, 'cand', () => open && cur === i && alive()); if (!r) return; cache[i] = r; }
       if (cur !== i || !open) return; put(cache[i].out); S.board.set({ arrows: [{ from: a, to: b, k: 'good' }].concat(cache[i].arrows) });

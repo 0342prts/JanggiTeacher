@@ -94,7 +94,7 @@ const Coach = {
     const left = !inf.check && !inf.bikjang && !hang && after.find((d) => d.net >= 2 && d.to !== b && danger.some((x) => x.to === d.to && x.from === d.from)); // 노림받는 기물을 그대로 둔 경우
     if (inf.bikjang) out.unshift('두 궁이 마주 보는 빅장이 돼요. 상대는 다른 일보다 빅장부터 풀어야 해요');
     const solid = out.length > 0; const tail = left ? ` 상대 ${J.jo(this.n(h[left.from]), '이/가')} 노리는 내 ${J.jo(this.n(h[left.to]), '은/는')} 그대로 뒀어요. 그것을 지키는 것보다 이 수가 더 크다고 본 거예요.` : '';
-    let hangT = null; if (hang) { const hn = this.n(h[hang.from]), v = this.val(cap), w = this.val(p); hangT = cap && v > w ? `상대가 ${J.jo(hn, '으로/로')} 되잡아도 ${v}점을 얻고 ${w}점을 내주니 이득이에요` : cap && v === w ? `상대가 ${J.jo(hn, '으로/로')} 되잡으면 같은 값끼리 맞바꾸게 돼요` : `옮긴 자리의 ${J.jo(n, '은/는')} 상대 ${J.jo(hn, '이/가')} 잡을 수 있어요`; }
+    let hangT = null; if (hang) { const hn = this.n(h[hang.from]), v = this.val(cap), w = this.val(p); hangT = cap && v > w ? `상대가 ${J.jo(hn, '으로/로')} 되잡아도, 먼저 잡은 쪽이 ${v}점을 얻고 ${w}점을 내주니 이득이에요` : cap && v === w ? `상대가 ${J.jo(hn, '으로/로')} 되잡으면 같은 값끼리 맞바꾸게 돼요` : `옮긴 자리의 ${J.jo(n, '은/는')} 상대 ${J.jo(hn, '이/가')} 잡을 수 있어요`; }
     const fin = (arr) => { const a2 = arr.slice(0, 2); if (hangT) a2.push((a2.length && !/되잡/.test(hangT) ? '다만 ' : '') + hangT); return a2.join('. ').replace(/\.\. /g, '. ') + '.' + tail; };
     if (out.length < 2) { const fs = this.facts(g, h, a, b, p, out.join(' ')).filter((f) => !f.from || !arrows.some((z) => z.from === f.from && z.to === f.to)); for (const f of fs.slice(0, out.length ? 1 : 2)) { out.push(f.t); if (f.from) arrows.push({ from: f.from, to: f.to, k: 'good' }); } if (fs.length) return R(this.flipView(fin(out), view), true, arrows); }
     if (!out.length) out.push(this.shape(g, h, a, b, p));
@@ -170,7 +170,7 @@ const Coach = {
     }
     if ((t === 'n' || t === 'b') && J.R(a) === home) return `첫 줄에 있던 ${J.jo(n, '을/를')} 싸움터로 내보내요`;
     if (t === 'k') return J.F(b) === 4 || J.R(b) === home ? '궁을 옮겨 더 안전한 자리를 잡아요' : '궁을 옆으로 옮겨요';
-    if (t === 'a') return '사를 궁 곁에 붙여 궁성을 단단히 해요';
+    if (t === 'a') { const k = Object.keys(h).find((q) => h[q] && h[q].toLowerCase() === 'k' && J.sideOf(h[q]) === me), near = k && Math.abs(J.F(k) - J.F(b)) <= 1 && Math.abs(J.R(k) - J.R(b)) <= 1; return near ? '사를 궁 곁에 붙여 궁성을 단단히 해요' : '사의 자리를 바꿔요'; }
     const m0 = J.reach(g, a).length, m1 = J.reach(h, b).length;
     if (t === 'c') { const far = Math.abs(J.R(b) - home) >= 6; if (far) return '포를 상대 진영 깊숙이 보내요. 뒤에서 상대 기물들을 겨눠 움직임을 묶어 두려는 뜻이에요'; }
     if (t === 'r') { const dir = me === 'cho' ? 1 : -1, deep = J.reach(h, b).some((q) => J.F(q) === J.F(b) && (J.R(q) - 5.5) * dir > 0 && (J.R(b) - 5.5) * dir < 0); return deep && J.F(a) !== J.F(b) ? '차를 앞이 트인 줄로 옮겨요. 이 줄을 따라 상대 진영까지 한 번에 들어갈 수 있어요' : '차를 다음에 쓸 줄로 옮겨요'; }
@@ -207,7 +207,7 @@ const Coach = {
   /* 후보 수 Y가 AI의 수 X보다 왜 못한지(또는 같은지). 확인된 것만 말한다. X, Y = {move, pv, s} */
   async versus(fen, X, Y, tag, ok) {
     const out = [], arrows = [], me = J.stm(fen), fx = J.push(fen, X.move), fy = J.push(fen, Y.move), r = Y.pv[1] && !J.isPass(Y.pv[1]) ? Y.pv[1] : null, d = X.s - Y.s;
-    const yx = this.whyX(fen, Y.move, Y.pv); out.push(`이 수가 하는 일: ${yx.text.replace(/ ?[^.]*보다 이 수가 더 크다고 본 거예요\./, '')}`);
+    const yx = this.whyX(fen, Y.move, d >= 60 ? null : Y.pv); out.push(`이 수가 하는 일: ${yx.text.replace(/ ?[^.]*보다 이 수가 더 크다고 본 거예요\./, '')}`);
     if (d <= 20) { out.push('AI의 수와 값이 거의 같아요. 이 수를 골랐어도 AI만큼 잘 둔 거예요. 좋은 수가 여럿인 장면에서는 무엇을 골라도 돼요.'); return { out, arrows }; }
     const pt = Math.max(0.5, Math.round(d / 25) / 2), n0 = out.length;
     const pun = r && this.punish(fen, Y.move, r, Y.pv.slice(1)), rx = r ? this.whyX(fy, r, Y.pv.slice(1), 'opp') : null;
@@ -271,7 +271,7 @@ const Coach = {
     if (L.mate === 1) { out.push(`${head} 바로 외통이 나와요. 그래서 잡지 못해요.`); return out; } if (L.mate > 0) return out;
     // 상대가 잡은 바로 다음 내 수로 되잡는 것만 셈한다
     const m0 = L.pv[0], c0 = m0 && !J.isPass(m0) ? J.grid(f2)[J.split(m0)[1]] : null;
-    if (c0) { const by = this.n(J.grid(f2)[J.split(m0)[0]]), tot = got + this.val(c0) - lost; if (tot > 0) out.push(`${head}, 내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 잡아요. ${got ? `먼저 얻은 ${got}점에 ${this.val(c0)}점을 더 얻고` : `${this.val(c0)}점을 얻고`} ${lost}점을 내주니 ${tot}점 이득이에요.`); else if (tot === 0) out.push(`${head}, 내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 되잡아 같은 값끼리 맞바꾸게 돼요.`); }
+    if (c0) { const by = this.n(J.grid(f2)[J.split(m0)[0]]), tot = got + this.val(c0) - lost; if (tot > 0) out.push(`${head}, 내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 잡아요. ${got ? `먼저 얻은 ${got}점에 ${this.val(c0)}점을 더 얻고` : `${this.val(c0)}점을 얻고`} ${lost}점을 내주니 ${tot}점 이득이에요.`); else if (tot === 0) out.push(J.split(m0)[1] === b ? `${head}, 내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 되잡아 같은 값끼리 맞바꾸게 돼요.` : `${head}, 나는 ${J.jo(by, '으로/로')} 다른 곳의 상대 ${J.jo(this.n(c0), '을/를')} 잡아 셈을 맞춰요.`); }
     if (!out.length && !c0) { const st = this.settle(after, [r].concat(L.pv), me); if (st && (st.won.length || got)) { const net = st.net + got; out.push(`${head}, 이어지는 교환에서 ${st.won.length ? J.jo(this.names(st.won), '을/를') + ' 얻고 ' : ''}${J.jo(this.names(st.lost), '을/를')} 내줘요. ${got ? `처음 잡은 것까지 ` : ''}셈하면 ${net > 0 ? net + '점 이득' : net < 0 ? -net + '점 손해지만 AI는 자리의 이득이 더 크다고 봐요' : '같은 값'}${net < 0 ? '' : '이에요'}.`); } }
     else if (!out.length && got > lost) out.push(`${head} ${got}점을 얻고 ${lost}점을 내주는 셈이라 그래도 이득이에요.`);
     else if (!out.length && got && got === lost) out.push(`${head} ${got}점씩 맞바꾸게 돼요.`);
