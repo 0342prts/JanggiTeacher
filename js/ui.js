@@ -42,7 +42,7 @@ function Stage(o) {
   App.stage = S; return S;
 }
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || e.target.closest('button,a,input,select,dialog,summary')) return; if (e.target.closest('svg') && App.stage && App.stage.board.kb) return; const b = $('.acts .pri'); if (b) b.click();
+  if (e.key !== 'Enter' || e.repeat || e.target.closest('button,a,input,select,dialog,summary')) return; if (e.target.closest('svg') && App.stage && App.stage.board.kb) return; const b = $('.acts .pri'); if (b) b.click();
 });
 
 const KIND = { m1: '한 수 외통', m2: '두 수 외통', m3: '세 수 외통', free: '공짜 잡기', def: '노림 막기', fork: '양걸이', chk: '장군 이용', trade: '이득 교환', plan: '노림 만들기', my: '내 대국 복습' };
@@ -104,7 +104,7 @@ function playLine(S, fen, line, alive, o) {
       if (!alive()) return; i = Math.max(0, Math.min(fens.length - 1, i + d)); const m = i ? line[i - 1] : null, mine = i && J.stm(fens[i - 1]) === me;
       if (d > 0 && m) snd('move'); S.board.set({ fen: fens[i], last: m, marks: [], arrows: [], moves: [] }, d > 0 ? m : undefined);
       S.talk.textContent = o.title || 'AI가 예상한 수순이에요. 실제 대국은 다르게 흘러갈 수 있어요.'; S.talk.classList.add('small');
-      S.note('info', i ? `${i}. ${mine ? '나' : '상대'}: ${Coach.why(fens[i - 1], m, null, mine ? null : 'opp')}${o.tag ? o.tag(i) : ''}` : (o.start || '여기서 시작해요. ‘다음 수’를 눌러 한 수씩 보세요.'));
+      const cp = i && mine && o.cap ? o.cap(i, fens[i - 1], m, line) : null; S.note(cp ? 'warn' : 'info', cp ? `${i}. 나: ${cp}` : i ? `${i}. ${mine ? '나' : '상대'}: ${Coach.why(fens[i - 1], m, null, mine ? null : 'opp')}` : (o.start || '여기서 시작해요. ‘다음 수’를 눌러 한 수씩 보세요.'));
       const nx = btn(i < fens.length - 1 ? `다음 수 (${i}/${fens.length - 1})` : '돌아가기', () => (i < fens.length - 1 ? show(1) : close()), 'pri');
       S.act(btn('닫기', close, 'quiet'), i > 0 && btn('이전 수', () => show(-1), 'quiet'), nx); nx.focus({ preventScroll: true });
     };

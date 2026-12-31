@@ -24,13 +24,13 @@ Object.assign(App, {
   nextLesson() { return LESSONS.find((l) => !Store.d.lessons[l.id]); },
   home() {
     const D = Store.d, due = Store.due().length, nx = this.nextLesson(), rev = Store.did('review'), les = Store.did('lesson'), tr = Store.did('train'), pl = Store.did('play');
-    const early = nx && nx.ch.id === 'c1';
+    const early = nx && nx.ch.id === 'c1', noPz = !Store.open().length;
     const items = [ (due || rev) && { ok: !due, t: '복습', d: due ? `다시 볼 때가 된 것 ${due}개 · ${Math.max(1, Math.round(Math.min(due, 12) * 0.5))}분` : '오늘 복습을 마쳤어요', go: 'drill/review' },
-      nx && { ok: les > 0, t: '수업', d: les ? `오늘 ${les}개 마쳤어요. 다음은 ‘${nx.name.split(' — ')[0]}’` : `${nx.name} · ${nx.min}분`, go: 'lesson/' + nx.id }, !early && { ok: tr > 0, t: '문제 풀기', d: tr ? `오늘 ${tr}세트 풀었어요` : '내 실력에 맞춘 8문제 · 5분', go: 'drill/mix' }, !early && { ok: Store.did('ai') > 0, t: 'AI 수 맞히기', d: Store.did('ai') ? '오늘 한 번 했어요' : 'AI라면 어디에 둘까? 10수 · 8분', go: 'drill/ai' }, !early && { ok: pl > 0, t: '대국', d: D.game ? '두던 대국 이어 두기' : `${D.level}단계 ‘${LEVELS[D.level].n}’${J.jo(LEVELS[D.level].n, '과/와').slice(LEVELS[D.level].n.length)} 한 판 · 15분`, go: 'play' } ].filter(Boolean);
+      nx && { ok: les > 0, t: '수업', d: les ? `오늘 ${les}개 마쳤어요. 다음은 ‘${nx.name.split(' — ')[0]}’` : `${nx.name} · ${nx.min}분`, go: 'lesson/' + nx.id }, !noPz && { ok: tr > 0, t: '문제 풀기', d: tr ? `오늘 ${tr}세트 풀었어요` : '내 실력에 맞춘 8문제 · 5분', go: 'drill/mix' }, !early && { ok: Store.did('ai') > 0, t: 'AI 수 맞히기', d: Store.did('ai') ? '오늘 한 번 했어요' : 'AI라면 어디에 둘까? 10수 · 8분', go: 'drill/ai' }, !early && { ok: pl > 0, t: '대국', d: D.game ? '두던 대국 이어 두기' : `${D.level}단계 ‘${LEVELS[D.level].n}’${J.jo(LEVELS[D.level].n, '과/와').slice(LEVELS[D.level].n.length)} 한 판 · 15분`, go: 'play' } ].filter(Boolean);
     const now = items.find((x) => !x.ok), first = !Object.values(D.lessons).some((l) => !l.skip) && !D.games.length && !tr;
     const days = [...Array(7)].map((_, i) => { const k = Store.today(i - 6), on = !!D.days[k]; return el('i', { class: on ? 'on' : '', title: k }, '일월화수목금토'[new Date(Date.now() + (i - 6) * 864e5).getDay()]); });
     const doneN = LESSONS.filter((l) => D.lessons[l.id]).length;
-    this.page(el('section', { class: 'today' }, el('h1', {}, now ? (first ? '첫 공부를 시작해 볼까요?' : '오늘의 공부') : '오늘 공부를 다 했어요'), el('p', { class: 'sub' }, now ? '위에서부터 하나씩. 하나만 해도 충분해요.' : '더 하고 싶다면 아래 줄을 눌러 이어서 하세요. 쉬는 것도 기억에 도움이 돼요.'),
+    this.page(el('section', { class: 'today' }, el('h1', {}, now ? (first ? '첫 공부를 시작해 볼까요?' : '오늘의 공부') : early || noPz ? '오늘도 잘하고 있어요' : '오늘 공부를 다 했어요'), el('p', { class: 'sub' }, now ? '위에서부터 하나씩. 하나만 해도 충분해요.' : early || noPz ? '수업을 이어 가면 문제와 대국이 차례로 열려요. 아래 줄을 눌러 이어서 하세요.' : '더 하고 싶다면 아래 줄을 눌러 이어서 하세요. 쉬는 것도 기억에 도움이 돼요.'),
       el('ol', { class: 'plan' }, items.map((x) => el('li', { class: x.ok ? 'done' : x === now ? 'now' : '' }, el('a', { href: '#' + x.go }, el('span', { class: 'dot', 'aria-label': x.ok ? '마침' : '' }), el('b', {}, x.t), el('span', {}, x.d), x === now ? el('em', {}, '시작') : el('i', { class: 'go' }, x.ok ? '더 하기 ›' : '열기 ›')))))),
     el('section', { class: 'stat' }, el('div', {}, el('span', { class: 'sub' }, '최근 7일'), el('div', { class: 'days' }, days)), el('div', {}, el('span', { class: 'sub' }, '수업'), el('b', {}, `${doneN} / ${LESSONS.length}`), LESSONS.some((l) => D.lessons[l.id] && D.lessons[l.id].skip) && el('span', { class: 'goal' }, `아는 수업 ${LESSONS.filter((l) => D.lessons[l.id] && D.lessons[l.id].skip).length}개 건너뜀`)), !early && el('div', {}, el('span', { class: 'sub' }, '문제 실력'), el('b', {}, String(D.rating))), !early && el('div', {}, el('span', { class: 'sub' }, 'AI 일치율'), el('b', {}, Store.aiRate() == null ? '–' : Store.aiRate() + '%'), el('span', { class: 'goal' }, '목표 70%'))));
   },
@@ -48,8 +48,9 @@ Object.assign(App, {
       S.progress(i, n); S.host.classList.remove('blank'); const s = l.steps[i], r = await runStep(S, s, { next: i === n - 1 ? '마치기' : '다음' }); if (tok !== this.tok) return;
       if (r.bank) { clean += r.bank[0]; tot += r.bank[1]; } else if (s.t !== 'say') { tot++; if (r.clean) clean++; if (['all', 'move', 'tap'].includes(s.t) || (s.t === 'line' && s.ask)) { const id = `L:${l.id}:${i}`; if (!r.clean) Store.miss(id); else if (!Store.d.srs[id] && (s.t === 'all' || s.t === 'line')) { Store.d.srs[id] = { box: 1, due: Store.today(1) }; } } }
     }
-    Store.d.lessons[l.id] = { clean, n: tot, d: Store.today() }; Store.mark('lesson'); S.progress(n, n); S.host.classList.remove('blank'); S.tapFn = S.moveFn = null; S.extra.textContent = ''; S.below.textContent = ''; S.board.set({ marks: [], arrows: [], moves: [] });
+    const open0 = Store.open(); Store.d.lessons[l.id] = { clean, n: tot, d: Store.today() }; Store.mark('lesson'); const opened = [...new Set(Store.open().filter((t) => !open0.includes(t)).map((t) => KIND[t]))]; S.progress(n, n); S.host.classList.remove('blank'); S.tapFn = S.moveFn = null; S.extra.textContent = ''; S.below.textContent = ''; S.board.set({ marks: [], arrows: [], moves: [] });
     const nx = LESSONS[LESSONS.indexOf(l) + 1], last = !nx || nx.ch !== l.ch; S.say(last ? `‘${l.ch.name}’ 단원을 마쳤어요!` : '수업을 마쳤어요.'); S.note('info', l.key || ''); if (tot) S.below.append(el('p', { class: 'sub' }, clean === tot ? (tot === 1 ? '한 번에 해냈어요.' : `${tot}개 모두 한 번에 해냈어요.`) : `다시 해 본 ${tot - clean}개는 내일 복습에 한 번 더 나와요. 틀려 본 것이 더 오래 남아요.`));
+    if (opened.length) S.below.append(el('p', { class: 'sub' }, `새로 열렸어요: ‘${opened.join('’, ‘')}’ 문제. 문제 화면에서 풀 수 있어요.`)); if (l.id === 'mix1') S.below.append(el('p', { class: 'sub' }, '이제 대국과 AI 수 맞히기도 해 볼 수 있어요.'));
     S.act(btn('그만하기', () => this.go('home'), 'quiet'), l.id === 'mix1' && btn('첫 대국 하기', () => this.go('play'), 'quiet'), nx && btn(`다음: ${nx.name.split(' — ')[0]}`, () => this.go('lesson/' + nx.id), 'pri')); const p = $('.acts .pri'); if (p) p.focus({ preventScroll: true });
   },
   THEMES: [['mate', '외통', '한 수부터 세 수까지', ['m1', 'm2', 'm3']], ['free', '공짜 잡기', '지키는 기물이 없는지 확인하기', ['free']], ['def', '노림 막기', '상대의 다음 수를 먼저 읽기', ['def']], ['combo', '이득 보는 기술', '양걸이, 장군 이용, 교환', ['fork', 'chk', 'trade', 'plan']]],
@@ -65,7 +66,7 @@ Object.assign(App, {
     const D = Store.d, th = this.THEMES.find((t) => t[0] === kind), rev = kind === 'review'; const back = () => this.go(rev ? 'home' : 'train'); let list;
     const tok = this.tok, S = Stage({ title: rev ? '복습' : th ? th[1] : '오늘의 문제', exit: back });
     if (!rev) { // 아직 배우지 않은 내용이면 먼저 알려 준다
-      const need = th ? th[3].map((t) => Store.NEED[t]).filter((id) => !D.lessons[id]) : Store.open().length ? [] : ['free'], l = need.length && LESSONS.find((x) => x.id === need[0]);
+      const need = D.start === 'mid' && th ? [] : th ? th[3].map((t) => Store.NEED[t]).filter((id) => !D.lessons[id]) : Store.open().length ? [] : ['free'], l = need.length && LESSONS.find((x) => x.id === need[0]);
       if (l) { S.board.set({ fen: fenOf(START) }); S.say(th ? `이 문제는 수업 ‘${l.name.split(' — ')[0]}’에서 배우는 내용이에요.` : '문제는 수업에서 배운 것만 골라 드려요. 아직 문제로 풀 만큼 배운 수업이 없어요.'); S.note('info', th ? '수업을 먼저 하면 훨씬 쉽게 풀 수 있어요.' : `‘${l.name}’ 수업까지 마치면 첫 문제가 열려요.`);
         const go = await new Promise((ok) => S.act(th && btn('그냥 풀어 보기', () => ok(true), 'quiet'), btn('수업으로 가기', () => ok(false), 'pri'))); if (tok !== this.tok) return; if (!go) return this.go(th ? 'lesson/' + l.id : 'learn'); }
     }
@@ -74,7 +75,7 @@ Object.assign(App, {
     const r0 = D.rating, tell = D.rating < 800 || th; let ok = 0, tot = list.length; const missed = [], wrong = new Set();
     const one = async (id, again) => {
       if (id[0] === 'L') { const [, lid, i] = id.split(':'), l = LESSONS.find((x) => x.id === lid), s = l && l.steps[+i]; if (!s || s.t === 'bank') { delete D.srs[id]; return true; } const r = await runStep(S, s, {}); S.extra.textContent = ''; S.below.textContent = ''; return r.clean; }
-      const p = Store.puzzle(id); if (!p) { delete D.srs[id]; return true; } S.below.textContent = ''; S.extra.textContent = again || ''; const r = await runPuzzle(S, p, { ask: tell || p.t === 'my' || rev ? ASK[p.t] : '가장 좋은 수를 찾으세요.' }); if (r.wrong) wrong.add(id); return r.clean;
+      const p = Store.puzzle(id); if (!p) { delete D.srs[id]; return true; } S.below.textContent = ''; S.extra.textContent = again || ''; const r = await runPuzzle(S, p, { ask: p.q || (tell || p.t === 'my' || rev ? ASK[p.t] : '가장 좋은 수를 찾으세요.') }); if (r.wrong) wrong.add(id); return r.clean;
     };
     const tally = {}; for (let i = 0; i < list.length; i++) { S.progress(i, tot); const id = list[i], clean = await one(id); if (tok !== this.tok) return; if (clean) ok++; else missed.push(id); const pz = id[0] !== 'L' && Store.puzzle(id), kn = pz ? KIND[pz.t] : '기물 길'; tally[kn] = tally[kn] || [0, 0]; tally[kn][1]++; if (clean) tally[kn][0]++; if (rev) { if (clean) Store.hit(id); else Store.miss(id); } else { const p = Store.puzzle(id); D.seen[id] = (D.seen[id] || 0) + 1; Store.rate(p.d, clean); if (!clean) Store.miss(id); } Store.save(); }
     const redo = missed.filter((id) => wrong.has(id) || id[0] === 'L');
@@ -87,17 +88,18 @@ Object.assign(App, {
   async ai() {
     const D = Store.d, tok = this.tok, live = () => tok === this.tok, S = Stage({ title: 'AI 수 맞히기', exit: () => this.go('train') }); S.board.set({ fen: fenOf(START), moves: [] });
     if (!Eng.ready) { S.say('AI를 깨우고 있어요…'); await Eng.boot; if (!live()) return; if (!Eng.ready) { S.say(this.engineMsg()); S.act(btn('돌아가기', () => this.go('train'), 'pri')); return; } }
+    S.below.append(el('p', { class: 'legend' }, el('i', { style: 'background:#2f6b55' }), '이 수로 생기는 길과 노림', el('i', { style: 'background:#c0281f' }), '상대의 노림'));
     let G = D.ai; const fresh = !G || G.over;
     if (fresh) { const ks = ['masang', 'sangma', 'an'], r = (a) => a[Math.floor(Math.random() * a.length)], c = r(ks), h = r(ks); G = D.ai = { start: J.startFen(J.SETUPS[c].cho, J.SETUPS[h].han), moves: [], cho: c, han: h }; }
     let fen = G.start; const seen = new Set([J.key(fen)]); for (const m of G.moves) { fen = J.push(fen, m); seen.add(J.key(fen)); }
     /* 같은 장면이 되풀이되지 않게: 값이 거의 같은 수 가운데 새 장면으로 가는 수를 고른다 */
     const pickNew = (f, lines) => lines.find((l) => l.s >= lines[0].s - 40 && !seen.has(J.key(J.push(f, l.move)))) || null;
-    const arrowsOf = (x) => x.arrows.slice(0, 2), N = 10, res = [];
-    let oppNote = fresh ? `초는 ${J.setupName('cho', G.cho)}, 한은 ${J.setupName('han', G.han)}로 차렸어요.` : '지난번에 보던 대국을 이어서 봐요.', oppArrows = [];
+    const arrowsOf = (x) => x.arrows.slice(0, 2), N = 10, res = []; let missN = 0;
+    let oppNote = (fresh ? `초는 ${J.setupName('cho', G.cho)}, 한은 ${J.setupName('han', G.han)}로 차렸어요.` : '지난번에 보던 대국을 이어서 봐요.') + (D.lessons.plan ? '' : ' 낯선 말이 나오면: ‘면포’는 가운데 줄에 놓은 포, ‘다리’는 포가 넘는 기물, ‘멱’은 마와 상이 지나가는 길목이에요.'), oppArrows = [];
     for (let i = 0; i < N; i++) {
       if (J.info(fen).over || G.moves.length >= 160) { G.over = true; break; }
       const cur = fen, legal = J.info(cur).legal.filter((m) => !J.isPass(m)), pa = Eng.search({ fen: cur, depth: 12, movetime: 2500, multipv: 4, tag: 'ai' });
-      S.progress(i, N); S.title(`AI 수 맞히기 · ${G.moves.length + 1}번째 수`);
+      S.progress(i, N); S.title(`AI 수 맞히기 · 초의 ${Math.floor(G.moves.length / 2) + 1}번째 수`);
       S.say(i === 0 ? '센 AI 둘이 두는 대국이에요. 내가 초(아래쪽)의 AI라면 어디에 둘까요? 생각한 수를 직접 둬 보세요.' : '초의 AI라면 여기서 어디에 둘까요?'); if (oppNote) S.note('info', oppNote);
       S.board.set({ fen: cur, flip: false, last: G.moves[G.moves.length - 1] || null, marks: [], arrows: oppArrows.map((a) => Object.assign({}, a, { k: 'bad' })), moves: legal });
       const my = legal.length ? await new Promise((ok) => { S.moveFn = (m) => { S.moveFn = null; ok(m); }; S.act(btn('모르겠어요', () => { S.moveFn = null; ok(null); }, 'quiet')); }) : null; if (!live()) return;
@@ -106,8 +108,8 @@ Object.assign(App, {
       let mine = my && A.lines.find((l) => l.move === my);
       if (my && !mine) { const x = await Eng.search({ fen: cur, depth: 11, movetime: 1500, moves: [my], tag: 'ai' }); if (!live()) return; mine = x && x.lines[0]; }
       const loss = mine ? Math.max(0, top.s - mine.s) : 9999, same = my === best.move, grade = same || loss <= 20 ? 2 : loss <= 70 ? 1 : 0;
-      const gap = loss >= 400 ? '아주 큰 차이예요' : loss >= 75 ? `기물 점수로 약 ${Math.round(loss / 50)}점 차이예요` : '졸 하나에도 못 미치는 작은 차이예요';
-      if (legal.length) { res.push(grade); D.aiLog = (D.aiLog || []).concat(grade).slice(-60); }
+      const gap = loss >= 400 ? '아주 큰 차이예요' : loss >= 100 ? `기물 점수로 약 ${Math.round(loss / 50)}점 차이예요` : '졸 하나쯤의 차이예요';
+      if (legal.length) { res.push(grade); D.aiLog = (D.aiLog || []).concat(grade).slice(-60); if (grade === 0 && !J.isPass(best.move)) { Store.miss('a' + Date.now().toString(36) + G.moves.length, { t: 'my', q: 'AI 수 맞히기에서 놓친 장면이에요. AI가 둔 수를 떠올려 보세요.', fen: cur, sol: [best.move], alt: A.lines.filter((l) => top.s - l.s <= 20).map((l) => l.move), pv: best.pv.slice(0, 5), s: top.s, d: D.rating }); missN++; } }
       await new Promise((next) => {
         const done = btn(i === N - 1 ? '결과 보기' : '다음 수', next, 'pri');
         const reveal = async (kind, head) => {
@@ -123,16 +125,17 @@ Object.assign(App, {
         if (same) { snd('ok'); S.say('AI와 같은 수를 뒀어요!', true); reveal('ok'); return; }
         if (!my) { reveal('info', J.isPass(best.move) ? 'AI는 여기서 한 수 쉬어요.' : 'AI는 이렇게 뒀어요.'); return; }
         // 내 수와 AI 수 견주기
-        const afterMy = J.push(cur, my), reply = mine && mine.pv[1], order = best.pv[2] === my ? 'ai' : mine && mine.pv[2] === best.move ? 'me' : null, why = reply && Coach.punish(cur, my, reply, mine.pv.slice(1));
-        const rx = reply && !J.isPass(reply) ? Coach.whyX(afterMy, reply, mine.pv.slice(1), 'opp') : null, mNet = mine ? Coach.swing(cur, mine.pv, 6, 'cho') : 0, bNet = Coach.swing(cur, best.pv, 6, 'cho');
+        const afterMy = J.push(cur, my), reply = mine && mine.pv[1], order = best.pv[2] === my ? 'ai' : mine && mine.pv[2] === best.move ? 'me' : null; let why = reply && Coach.punish(cur, my, reply, mine.pv.slice(1)); if (why && /위험해져요/.test(why) && loss < 150) why = null;
+        const rx = reply && !J.isPass(reply) ? Coach.whyX(afterMy, reply, mine.pv.slice(1), 'opp') : null, mS = mine ? Coach.settle(cur, mine.pv, 'cho') : null, bS = Coach.settle(cur, best.pv, 'cho'), tl = (r) => (r.won.length || r.lost.length ? `${r.lost.length ? J.jo(Coach.names(r.lost), '을/를') + ' 내주고 ' : ''}${r.won.length ? J.jo(Coach.names(r.won), '을/를') + ' 얻어요' : '얻는 것이 없어요'}` : '주고받는 기물이 없어요');
         if (grade === 2) { snd('ok'); S.say('AI만큼 좋은 수예요.', true); S.note('gain', 'AI는 다른 수를 골랐지만 두 수의 값은 거의 같아요. 좋은 수가 여럿 있는 장면이에요.'); }
         else if (grade === 1) { S.say('둘 만한 수예요. AI는 조금 더 나은 수를 봤어요.', true); S.note('info', `두 수는 ${gap}.`); }
         else { snd('no'); S.say('AI의 생각은 달라요.', true); S.note('info', (why ? why + ' ' : '') + `AI의 수와는 ${gap}.`); }
         if (grade < 2) {
           if (order === 'ai' && !why) S.more('순서의 차이예요. AI도 내가 둔 수를 곧 두지만, 다른 수를 먼저 둬요. 먼저 둔 수가 무엇을 해 두는지 보세요.');
-          else if (order === 'me' && !why) S.more('내 수를 두고 나서도 AI의 수를 둘 수 있어요. 다만 AI는 그 수가 더 급하다고 봤어요.');
+          else if (order === 'me' && !why) S.more(loss < 100 ? '순서만 다른 수예요. AI의 예상으로는 내 수를 둔 다음에 AI의 수를 이어서 두게 돼요.' : '내 수를 둔 뒤에도 AI의 수를 둘 수는 있어요. 하지만 그 사이에 상대가 한 수를 벌어요. 아래 수순에서 상대가 그 한 수로 무엇을 하는지 보세요.');
           if (!why && rx && rx.solid) S.more(`내 수에는 상대가 이렇게 받아요: ${rx.text}`);
-          if (bNet > mNet) S.more(`예상 수순을 여섯 수 앞까지 셈하면, 내 수로는 기물 ${mNet > 0 ? '+' : ''}${mNet}점, AI의 수로는 ${bNet > 0 ? '+' : ''}${bNet}점이에요.`);
+          if (mS && bS && bS.net > mS.net && loss >= 75) S.more(`두 수순을 끝까지 따라가 보면 여기서 갈려요. 내 수 쪽은 ${tl(mS)}(${mS.net > 0 ? '+' : ''}${mS.net}점). AI의 수 쪽은 ${tl(bS)}(${bS.net > 0 ? '+' : ''}${bS.net}점).`);
+          else if (!why && !(rx && rx.solid) && !order) S.more('기물을 잃는 차이가 아니라 자리의 차이예요. ‘내 수 뒤의 수순’과 AI의 수순을 차례로 넘겨 보며 기물들이 어디에 서게 되는지 견주어 보세요.');
         }
         if (reply && !J.isPass(reply) && (why || (rx && rx.solid))) S.board.set({ arrows: [{ from: J.split(reply)[0], to: J.split(reply)[1], k: 'bad' }] });
         const show = btn('AI의 수 보기', () => reveal('info', 'AI는 이렇게 뒀어요.'), 'pri');
@@ -147,7 +150,7 @@ Object.assign(App, {
     }
     const n = res.length, s2 = res.filter((x) => x === 2).length, s1 = res.filter((x) => x >= 1).length, rate = Store.aiRate(); if (n) Store.mark('ai'); Store.save();
     S.progress(N, N); S.moveFn = null; S.board.set({ arrows: [], moves: [] }); S.title('AI 수 맞히기'); S.say(n ? `${n}수 가운데 ${s2}수를 AI와 같은 수준으로 뒀어요.` : '이 대국은 끝났어요.');
-    S.note('info', (n ? `둘 만한 수까지 합치면 ${s1}수예요.` : '') + (rate == null ? '' : ` 최근 AI 일치율은 ${rate}%예요. 맞히는 것보다, 다른 수가 나왔을 때 그 이유를 한 가지씩 알아 가는 것이 목표예요.`) + (G.over ? ' 이 대국은 끝까지 봤어요. 다음에는 새 대국으로 시작해요.' : ''));
+    S.note('info', (n && s1 > s2 ? `둘 만한 수까지 합치면 ${s1}수예요.` : '') + (missN ? ` 생각이 크게 달랐던 ${missN}장면은 내일 복습에 다시 나와요.` : '') + (rate == null ? '' : ` 최근 AI 일치율은 ${rate}%예요. 맞히는 것보다, 다른 수가 나왔을 때 그 이유를 한 가지씩 알아 가는 것이 목표예요.`) + (G.over ? ' 이 대국은 끝까지 봤어요. 다음에는 새 대국으로 시작해요.' : ''));
     S.act(btn('마치기', () => this.go('home'), 'quiet'), btn(G.over ? '새 대국으로 10수' : '이어서 10수 더', () => { this.tok++; this.ai(); }, 'pri'));
   },
   settings() {

@@ -53,7 +53,7 @@ class Board {
     const st = this.st, g = typeof st.fen === 'string' ? J.grid(st.fen) : (st.fen || {}); this.g = g;
     const U = this.gUnder, P = this.gPieces, O = this.gOver; U.textContent = P.textContent = O.textContent = '';
     if (st.last) { const [a, b] = J.split(st.last); if (a !== b) { const [x, y] = this.xy(a), [u, v] = this.xy(b); sv('circle', { cx: x, cy: y, r: 9, class: 'from' }, U); sv('circle', { cx: u, cy: v, r: 30, class: 'to' }, U); } }
-    for (const m of st.marks || []) { const [x, y] = this.xy(m.sq); if (m.k !== 'star' && m.k !== 'no' && m.k !== 'yes') sv('circle', { cx: x, cy: y, r: m.k === 'dot' ? 10 : 31, class: 'mk ' + m.k }, m.k === 'dot' || m.k === 'x' ? O : U); }
+    for (const m of st.marks || []) { const [x, y] = this.xy(m.sq); if (m.k !== 'star' && m.k !== 'no' && m.k !== 'yes') { const ring = m.k === 'dot' && this.g[m.sq]; sv('circle', { cx: x, cy: y, r: m.k === 'dot' && !ring ? 10 : 31, class: 'mk ' + (ring ? 'ring' : m.k) }, m.k === 'dot' || m.k === 'x' ? O : U); } }
     this.nodes = {}; for (const sq in g) this.nodes[sq] = this.piece(g[sq], sq, P);
     for (const m of st.marks || []) {
       const [x, y] = this.xy(m.sq);
@@ -72,7 +72,7 @@ class Board {
   }
   arrow(a) {
     const [x1, y1] = this.xy(a.from), [x2, y2] = this.xy(a.to), L = Math.hypot(x2 - x1, y2 - y1); if (!L) return;
-    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, sx = x1 + ux * 20, sy = y1 + uy * 20, ex = x2 - ux * 20, ey = y2 - uy * 20, bx = ex - ux * 15, by = ey - uy * 15;
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, o1 = this.g[a.from] ? 31 : 12, o2 = this.g[a.to] ? 31 : 10, sx = x1 + ux * o1, sy = y1 + uy * o1, ex = x2 - ux * o2, ey = y2 - uy * o2, bx = ex - ux * 15, by = ey - uy * 15;
     const g = sv('g', { class: 'arw ' + (a.k || '') }, this.gOver);
     sv('line', { x1: sx, y1: sy, x2: bx, y2: by }, g); sv('polygon', { points: `${ex},${ey} ${bx - uy * 11},${by + ux * 11} ${bx + uy * 11},${by - ux * 11}` }, g);
   }
