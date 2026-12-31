@@ -108,6 +108,7 @@ const Play = {
       // 근거를 말로 댈 수 있을 때만 말린다
       const L = r.lines[0], op = J.other(G.me), was = Coach.freeCaptures(g, op).some((c) => c.from + c.to === L.move); let t = Coach.punish(fen, m, L.move, L.pv);
       if (t && was) t = '이 수로는 상대의 노림을 막지 못해요. ' + t.replace(/^이렇게 두면 /, '');
+      if (t && cap && !/잡았지만/.test(t)) t = `${J.jo(J.pieceName(cap), '을/를')} 잡는 것은 좋아요(+${J.VALUE[cap.toLowerCase()]}점). 다만 ` + t.replace(/^이 수로는 상대의 노림을 막지 못해요\. /, '').replace(/^이렇게 두면 /, '') + ' 둘 다 챙기는 수가 있는지 찾아보세요.';
       if (!t && loss >= 230) t = best.mate > 0 && best.mate <= 3 ? '여기에는 외통으로 이기는 수가 있어요. 장군부터 찾아보세요.' : L.mate > 0 && L.mate <= 3 ? '이렇게 두면 상대가 외통으로 몰아올 수 있어요. 궁 주변을 살펴보세요.' : null;
       const bc = !t && loss >= 230 && !J.isPass(best.move) && g[J.split(best.move)[1]]; if (bc && J.VALUE[bc.toLowerCase()] >= 5) t = `나쁜 수는 아니지만, 지금은 상대 ${J.jo(J.pieceName(bc), '을/를')} 이득 보며 잡을 기회예요.`;
       if (t) {

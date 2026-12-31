@@ -123,8 +123,8 @@ async function wrongReason(before, nf, m, mate) {
   }
   let r = null; if (Eng.ready) { const x = await Eng.search({ fen: nf, depth: 9, movetime: 900, tag: 'why' }); r = x && x.lines[0]; }
   if (r) { const t = Coach.punish(before, m, r.move, r.pv); if (t) return [t, r.move]; }
-  const fc = Coach.freeCaptures(g, op)[0]; if (!r && fc && fc.net >= 2) return [Coach.punish(before, m, fc.from + fc.to) || '내 기물이 공짜로 잡혀요.', fc.from + fc.to];
-  return ['나쁜 수는 아니에요. 하지만 여기에는 그보다 훨씬 좋은 수가 숨어 있어요.', null];
+  const fc = Coach.freeCaptures(g, op)[0]; if (fc && fc.net >= 2) return [Coach.punish(before, m, fc.from + fc.to) || '내 기물이 공짜로 잡혀요.', fc.from + fc.to];
+  return ['당장 잃는 것은 없지만, 이 장면에는 그보다 훨씬 좋은 수가 숨어 있어요.', null];
 }
 
 /* 수업 걸음 하나. {clean} 반환 */

@@ -30,7 +30,7 @@ Object.assign(App, {
     const now = items.find((x) => !x.ok), first = !Object.values(D.lessons).some((l) => !l.skip) && !D.games.length && !tr;
     const days = [...Array(7)].map((_, i) => { const k = Store.today(i - 6), on = !!D.days[k]; return el('i', { class: on ? 'on' : '', title: k }, '일월화수목금토'[new Date(Date.now() + (i - 6) * 864e5).getDay()]); });
     const doneN = LESSONS.filter((l) => D.lessons[l.id]).length;
-    this.page(el('section', { class: 'today' }, el('h1', {}, now ? (first ? '첫 공부를 시작해 볼까요?' : '오늘의 공부') : early || noPz ? '오늘도 잘하고 있어요' : '오늘 공부를 다 했어요'), el('p', { class: 'sub' }, now ? '위에서부터 하나씩. 하나만 해도 충분해요.' : early || noPz ? '수업을 이어 가면 문제와 대국이 차례로 열려요. 아래 줄을 눌러 이어서 하세요.' : '더 하고 싶다면 아래 줄을 눌러 이어서 하세요. 쉬는 것도 기억에 도움이 돼요.'),
+    this.page(el('section', { class: 'today' }, el('h1', {}, now ? (first ? '첫 공부를 시작해 볼까요?' : '오늘의 공부') : early || noPz ? '오늘도 잘하고 있어요' : '오늘 공부를 다 했어요'), el('p', { class: 'sub' }, now ? '위에서부터 하나씩. 하나만 해도 충분해요.' : noPz ? '수업을 조금 더 하면 문제가 열려요. 아래 줄을 눌러 이어서 하세요.' : early ? '아래 줄을 눌러 이어서 하세요. 문제와 대국은 위쪽 메뉴에서 언제든 할 수 있어요.' : '더 하고 싶다면 아래 줄을 눌러 이어서 하세요. 쉬는 것도 기억에 도움이 돼요.'),
       el('ol', { class: 'plan' }, items.map((x) => el('li', { class: x.ok ? 'done' : x === now ? 'now' : '' }, el('a', { href: '#' + x.go }, el('span', { class: 'dot', 'aria-label': x.ok ? '마침' : '' }), el('b', {}, x.t), el('span', {}, x.d), x === now ? el('em', {}, '시작') : el('i', { class: 'go' }, x.ok ? '더 하기 ›' : '열기 ›')))))),
     el('section', { class: 'stat' }, el('div', {}, el('span', { class: 'sub' }, '최근 7일'), el('div', { class: 'days' }, days)), el('div', {}, el('span', { class: 'sub' }, '수업'), el('b', {}, `${doneN} / ${LESSONS.length}`), LESSONS.some((l) => D.lessons[l.id] && D.lessons[l.id].skip) && el('span', { class: 'goal' }, `아는 수업 ${LESSONS.filter((l) => D.lessons[l.id] && D.lessons[l.id].skip).length}개 건너뜀`)), !early && el('div', {}, el('span', { class: 'sub' }, '문제 실력'), el('b', {}, String(D.rating))), !early && el('div', {}, el('span', { class: 'sub' }, 'AI 일치율'), el('b', {}, Store.aiRate() == null ? '–' : Store.aiRate() + '%'), el('span', { class: 'goal' }, '목표 70%'))));
   },
@@ -126,7 +126,7 @@ Object.assign(App, {
           if (linked && X.solid) S.more(`다음 걸음과 이어진 구상이에요. 상대가 예상대로 받으면 이어서: ${XA.text}`);
           // 내가 한 수 쉰다면 상대가 하려던 일 (엔진이 본 상대의 가장 좋은 수)
           if (!same && grade < 2 || !X.solid) { const f0 = J.flip(cur), z = f0 ? await Eng.search({ fen: f0, depth: 10, movetime: 600, tag: 'ai' }) : null, zl = z && z.lines[0]; if (!live() || res.length !== i + 1 || !done.isConnected) return;
-            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text)) S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요: ${ZX.text}`); } }
+            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); } } }
           if (!X.solid && !extra.length && !dp.length && !linked) { const f1 = best.pv[2] && J.push(J.push(cur, best.move), best.pv[1]), X2 = f1 && !J.isPass(best.pv[2]) ? Coach.whyX(f1, best.pv[2], best.pv.slice(2)) : null; S.more(X2 && X2.solid ? `당장의 노림보다 다음 수를 준비하는 자리 잡기예요. 상대가 예상대로 받으면 다음에 이렇게 이어져요: ${X2.text}` : '당장 드러나는 노림은 없는 자리 잡기예요. ‘이어지는 수순’에서 이 기물이 다음에 어떻게 쓰이는지 따라가 보세요.'); }
         };
         if (same) { snd('ok'); S.say('AI와 같은 수를 뒀어요!', true); reveal('ok'); return; }
