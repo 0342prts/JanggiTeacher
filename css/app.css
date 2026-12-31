@@ -16,7 +16,7 @@ nav a, .gear { display: flex; align-items: center; padding: 0 14px; color: var(-
 .page { max-width: 680px; margin: 0 auto; padding: 44px 24px 80px; } .load { padding: 80px; text-align: center; color: var(--mute); }
 .plan, .rows, .chap ul { list-style: none; margin: 22px 0 0; padding: 0; }
 .plan li { border-top: 1px solid var(--line); } .plan li:last-child { border-bottom: 1px solid var(--line); }
-.plan a { display: grid; grid-template-columns: 26px 92px 1fr auto; align-items: center; min-height: 72px; gap: 8px; padding: 0 8px; } .plan b { font-size: 18px; } .plan a > span:not(.dot) { color: var(--mute); } .plan a:hover, .rows a:hover, .chap li a:hover { background: #e9eeeb; }
+.plan a { display: grid; grid-template-columns: 26px 116px 1fr auto; align-items: center; min-height: 68px; gap: 8px; padding: 0 8px; } .plan b { font-size: 18px; } .plan a > span:not(.dot) { color: var(--mute); } .plan a:hover, .rows a:hover, .chap li a:hover { background: #e9eeeb; }
 .plan .now { background: var(--card); } .plan .now a { min-height: 92px; } .plan em { font-style: normal; font-weight: 650; background: var(--pine); color: #fff; border-radius: 10px; padding: 11px 24px; } .plan .now a:hover em { background: var(--pine-d); }
 .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #aab5b0; display: inline-block; position: relative; } .now .dot { border-color: var(--pine); } .done .dot { background: var(--pine); border-color: var(--pine); } .done .dot::after { content: ""; position: absolute; left: 3.5px; top: .5px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); } .plan .done b { color: var(--mute); font-weight: 600; }
 .stat { display: flex; gap: 44px; margin-top: 40px; flex-wrap: wrap; } .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; } .days { display: flex; gap: 5px; margin-top: 4px; } .days i { font-style: normal; font-size: 13px; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; color: var(--mute); background: #e4e9e6; } .days i.on { background: var(--pine); color: #fff; }
@@ -51,3 +51,6 @@ nav a, .gear { display: flex; align-items: center; padding: 0 14px; color: var(-
 }
 @media (max-width: 380px) { nav a { padding: 0 8px; font-size: 16px; } .gear { font-size: 14px; } }
 @media (max-width: 860px) { .welcome .boardbox { max-width: 170px; margin-bottom: 14px; } .welcome .sub { margin-bottom: 12px; } .pick { padding: 13px 16px; margin-top: 9px; } }
+.fb.gain { background: var(--pine-l); color: var(--pine-d); font-weight: 600; } .fb.tip { background: none; padding: 6px 2px; color: var(--mute); font-size: 15px; } .more-t { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid #0001; } .body { padding-right: 8px; }
+.seg button { white-space: nowrap; } .stat .goal { font-size: 14px; color: var(--mute); display: block; font-weight: 400; }
+.verdict { display: flex; gap: 10px; align-items: baseline; } .verdict b { font-size: 20px; }

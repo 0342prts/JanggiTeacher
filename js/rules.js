@@ -140,11 +140,13 @@
     an: { name: '원앙마 (마상상마)', cho: 'RNBA1ABNR', han: 'rnba1abnr', short: '마상상마' },
     ba: { name: '양귀마 (상마마상)', cho: 'RBNA1ANBR', han: 'rbna1anbr', short: '상마마상' },
   };
+  /* 상차림 이름은 각자 자기 쪽에서 본 왼쪽부터 읽는다. 한은 판을 돌려 보므로 좌우가 바뀐다 */
+  const setupName = (side, k) => SETUPS[side === 'han' ? ({ masang: 'sangma', sangma: 'masang' })[k] || k : k].name;
   const startFen = (choRow, hanRow) => `${hanRow}/4k4/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/4K4/${choRow} w - - 0 1`;
 
   root.J = {
     FILES, VALUE, NAME, KIND, SETUPS, F, R, at, sideOf, other, sideName, split, isPass, pieceName, grid, toFen, stm, key, palaceOf,
-    reach, attackers, moveGrid, info, push, flip, isMate, passOf, mates1, kc, notate, jo, score, startFen,
+    reach, attackers, moveGrid, info, push, flip, isMate, passOf, mates1, kc, notate, jo, score, startFen, setupName,
     use(ff) { FF = ff; info(startFen('RNBA1ABNR', 'rnba1abnr')); }, get FF() { return FF; },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

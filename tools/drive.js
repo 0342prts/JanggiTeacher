@@ -3,11 +3,11 @@
 //   goto <hash|url> | click "<보이는 글자>" | tap <칸 e2> | drag <칸> <칸> | key <Enter> | wait <ms> | shot <파일>
 const { chromium } = require('playwright'); const { spawn } = require('child_process');
 (async () => {
-  const a = process.argv.slice(2);
+  const a = process.argv.slice(2), PORT = process.env.DRIVE_PORT || 9333;
   if (a[0] === 'start') {
-    const mob = a[1] === 'mobile'; const c = spawn('/opt/pw-browsers/chromium', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9333', `--window-size=${mob ? '390,844' : '1280,800'}`, '--user-data-dir=/tmp/drive-' + Date.now(), 'http://localhost:8765/'], { detached: true, stdio: 'ignore' }); c.unref(); console.log('started', c.pid); return;
+    const mob = a[1] === 'mobile'; const c = spawn('/opt/pw-browsers/chromium', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, `--window-size=${mob ? '390,844' : '1280,800'}`, '--user-data-dir=/tmp/drive-' + Date.now(), 'http://localhost:8765/'], { detached: true, stdio: 'ignore' }); c.unref(); console.log('started', c.pid); return;
   }
-  const b = await chromium.connectOverCDP('http://localhost:9333'); const p = b.contexts()[0].pages()[0]; let shot = '/tmp/shot.png';
+  const b = await chromium.connectOverCDP('http://localhost:' + PORT); const p = b.contexts()[0].pages()[0]; let shot = '/tmp/shot' + PORT + '.png';
   const pt = async (sq) => p.evaluate((q) => { const bd = App.stage.board, [x, y] = bd.xy(q), m = bd.svg.getScreenCTM(); const d = new DOMPoint(x, y).matrixTransform(m); return [d.x, d.y]; }, sq);
   for (let i = 0; i < a.length; i++) {
     const c = a[i];

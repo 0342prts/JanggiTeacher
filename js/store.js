@@ -2,7 +2,7 @@
 'use strict';
 const Store = {
   KEY: 'janggi-study-2',
-  d: { v: 2, start: null, rating: 600, lessons: {}, srs: {}, seen: {}, days: {}, games: [], level: 1, wins: {}, game: null, set: { pieces: 'both', coords: false, sound: true, coach: 'full' } },
+  d: { v: 2, start: null, rating: 600, lessons: {}, srs: {}, seen: {}, days: {}, games: [], level: 1, wins: {}, game: null, ai: null, aiLog: [], set: { pieces: 'both', coords: false, sound: true, coach: 'full' } },
   load() { try { const x = JSON.parse(localStorage.getItem(this.KEY) || 'null'); if (x && x.v === 2) { const s = Object.assign({}, this.d.set, x.set); Object.assign(this.d, x); this.d.set = s; } } catch (e) { /* 저장소를 못 쓰면 이번만 기억 */ } },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch (e) { /* 무시 */ } },
   today(off) { const t = new Date(Date.now() + (off || 0) * 864e5); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; },
@@ -11,10 +11,11 @@ const Store = {
   /* 복습 간격(일): 틀리면 처음부터, 맞히면 다음 상자로 */
   GAP: [0, 1, 3, 7, 21, 60],
   due() { const t = this.today(); return Object.keys(this.d.srs).filter((k) => this.d.srs[k].due <= t); },
-  miss(id, own) { const o = this.d.srs[id] || {}; this.d.srs[id] = Object.assign(o, own ? { own } : {}, { box: 0, due: this.today() }); this.save(); },
+  miss(id, own) { const o = this.d.srs[id] || {}; this.d.srs[id] = Object.assign(o, own ? { own } : {}, { box: 0, due: this.today(1) }); this.save(); },
   /* 복습에서 도움 없이 맞힘 */
   hit(id) { const o = this.d.srs[id]; if (!o) return; o.box++; if (o.box >= this.GAP.length) delete this.d.srs[id]; else o.due = this.today(this.GAP[o.box]); this.save(); },
   rate(diff, ok) { const e = 1 / (1 + 10 ** ((diff - this.d.rating) / 400)); this.d.rating = Math.round(Math.max(300, Math.min(2200, this.d.rating + 36 * ((ok ? 1 : 0) - e)))); this.save(); },
+  aiRate() { const L = this.d.aiLog || []; return L.length >= 5 ? Math.round(L.filter((x) => x === 2).length * 100 / L.length) : null; },
   puzzle(id) { const o = this.d.srs[id]; return o && o.own ? Object.assign({ id }, o.own) : PUZZLES.find((p) => p.id === id); },
   /* 실력에 맞춰 n문제: 안 본 것 우선, 종류는 섞어서 */
   choose(n, types, near) {

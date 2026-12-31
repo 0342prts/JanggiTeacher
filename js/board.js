@@ -42,10 +42,10 @@ class Board {
     if (style === 'hangul') {
       const R = t === 'k' ? 29 : 'ap'.includes(t) ? 21 : 25, c = R * 0.414; const pts = [[-c, -R], [c, -R], [R, -c], [R, c], [c, R], [-c, R], [-R, c], [-R, -c]].map((q) => q.join()).join(' ');
       sv('polygon', { points: pts, class: 'oct shadow', transform: 'translate(0 2.5)' }, inner); sv('polygon', { points: pts, class: 'oct' }, inner);
-      const tx = sv('text', { y: R * 0.36, 'text-anchor': 'middle', class: 'han-txt', 'font-size': R * 1.08 }, inner); tx.textContent = t === 'k' ? (cho ? '초' : '한') : J.pieceName(p);
+      const tx = sv('text', { y: R * 0.36, 'text-anchor': 'middle', class: 'han-txt', 'font-size': R * 1.08 }, inner); tx.textContent = t === 'k' ? '궁' : J.pieceName(p);
     } else {
       const s = t === 'k' ? 58 : 53; sv('image', { href: `pieces/${cho ? 'blue' : 'red'}_${J.KIND[t]}.svg`, x: -s / 2, y: -s / 2, width: s, height: s }, inner);
-      if (style === 'both') { sv('circle', { cx: 18, cy: 17, r: 11.5, class: 'tag' }, inner); const tx = sv('text', { x: 18, y: 22.5, 'text-anchor': 'middle', class: 'tag-t' }, inner); tx.textContent = J.pieceName(p); }
+      if (style === 'both') { sv('circle', { cx: 18, cy: 17, r: 13, class: 'tag' }, inner); const tx = sv('text', { x: 18, y: 23, 'text-anchor': 'middle', class: 'tag-t' }, inner); tx.textContent = J.pieceName(p); }
     }
     return g;
   }
@@ -87,7 +87,7 @@ class Board {
     if (this.opt.onTap && this.opt.onTap(sq) === true) return;
     if (this.sel && this.dests().includes(sq)) { const m = this.sel + sq; this.sel = null; this.opt.onMove(m); return; }
     const was = this.sel; this.sel = this.movable(sq) && sq !== was ? sq : null;
-    if (!this.sel && !was && this.g[sq] && this.opt.onDenied) this.opt.onDenied(sq);
+    if (!this.sel && this.opt.onBad && this.st.moves.length && sq !== was) this.opt.onBad(was ? 'dest' : this.g[sq] && !this.movable(sq) ? 'piece' : 'empty', sq);
     this.draw();
   }
   bind() {
@@ -113,7 +113,7 @@ class Board {
     this.svg.addEventListener('keydown', (e) => {
       const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
       if (D) { e.preventDefault(); const v = this.st.flip ? -1 : 1; this.kb = true; this.cur = this.cur ? J.at(Math.max(0, Math.min(8, J.F(this.cur) + D[0] * v)), Math.max(1, Math.min(10, J.R(this.cur) + D[1] * v))) : 'e2'; this.draw(); const p = this.g[this.cur]; say(J.kc(this.cur) + (p ? ' ' + J.sideName(J.sideOf(p)) + ' ' + J.pieceName(p) : ' 빈칸')); }
-      else if ((e.key === 'Enter' || e.key === ' ') && this.cur) { e.preventDefault(); this.kb = true; this.tap(this.cur); }
+      else if ((e.key === 'Enter' || e.key === ' ') && this.cur && this.kb) { e.preventDefault(); this.kb = true; this.tap(this.cur); }
       else if (e.key === 'Escape' && this.sel) { this.sel = null; this.draw(); }
     });
   }
