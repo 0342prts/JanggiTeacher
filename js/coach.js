@@ -216,7 +216,7 @@ const Coach = {
     if (r && d >= 60 && (pun && d >= 100 || rx && rx.solid && J.grid(fy)[J.split(r)[1]]) && J.split(r)[1] !== J.split(Y.move)[1]) {
       // 같은 응수가 AI의 수 뒤에도 통하는가
       const legal = J.info(fx).legal.includes(r) && J.grid(fx)[J.split(r)[0]] === J.grid(fy)[J.split(r)[0]];
-      if (!legal) { if (!J.info(fx).check) out.push('AI의 수를 둔 뒤에는 상대가 그 수를 둘 수 없어요. 그 길을 먼저 없앤 것이 AI의 수예요.'); }
+      if (!legal) { /* 둘 수 없게 된 까닭이 AI의 수 덕인지 확인할 수 없으니 말하지 않는다 */ }
       else if (X.pv[1] !== r) { const a = await Eng.search({ fen: fx, depth: 10, movetime: 700, tag }), b = await Eng.search({ fen: fx, depth: 10, movetime: 700, moves: [r], tag }); if (!ok()) return null;
         const A = a && a.lines[0], B = b && b.lines[0];
         if (A && B && A.s - B.s >= 60 && B.pv[1] && !J.isPass(B.pv[1])) { const ax = this.whyX(J.push(fx, r), B.pv[1], B.pv.slice(1)); out.push('AI의 수를 둔 뒤에는 상대의 그 수가 통하지 않아요.' + (ax.solid ? ` 상대가 그래도 두면 내가 이렇게 받아요: ${ax.text}` : ' 두면 상대가 손해를 봐요.')); } } }
