@@ -111,13 +111,15 @@ Object.assign(App, {
       const loss = mine ? Math.max(0, top.s - mine.s) : 9999, same = my === best.move, grade = same || loss <= 20 ? 2 : loss <= 70 ? 1 : 0;
       const gap = loss >= 400 ? '아주 큰 차이예요' : loss >= 150 ? '꽤 큰 차이예요' : '졸 하나쯤의 차이예요';
       if (legal.length) { res.push(grade); D.aiLog = (D.aiLog || []).concat(grade).slice(-60); if (grade === 0 && !J.isPass(best.move)) { Store.miss('a' + Date.now().toString(36) + G.moves.length, { t: 'my', q: 'AI 수 맞히기에서 놓친 장면이에요. AI가 둔 수를 떠올려 보세요.', fen: cur, sol: [best.move], alt: A.lines.filter((l) => top.s - l.s <= 20).map((l) => l.move), pv: best.pv.slice(0, 5), s: top.s, d: D.rating }); missN++; } }
+      const cands = [best].concat(my && mine && my !== best.move ? [Object.assign({ mine: true }, mine, { move: my })] : [], A.lines.filter((l) => l.move !== best.move && l.move !== my && !J.isPass(l.move))).slice(0, 4).filter((c) => !J.isPass(c.move));
       await new Promise((next) => {
         const done = btn(i === N - 1 ? '결과 보기' : '다음 수', next, 'pri');
         const reveal = async (kind, head) => {
           S.act(); if (head) { S.board.set({ fen: cur, last: null, marks: [], arrows: [], moves: [] }); await wait(350); if (!live()) return; snd('move'); }
           const X = Coach.whyX(cur, best.move, best.pv); S.board.set({ fen: J.push(cur, best.move), last: best.move, marks: [], arrows: arrowsOf(X), moves: [] }, head ? best.move : undefined);
           if (head) S.say(head, true); S.note(kind, X.text);
-          S.act(best.pv.length >= 3 && btn('이어지는 수순', () => playLine(S, cur, best.pv, live, { me: 'cho' }), 'quiet'), done); done.focus({ preventScroll: true });
+          const eq = A.lines.filter((l) => top.s - l.s <= 20 && !J.isPass(l.move)).length; if (eq >= 2) S.more(`이 장면에서 AI가 값이 거의 같다고 본 수는 ${eq}개예요. AI의 수만 정답인 장면은 아니에요.`);
+          S.act(best.pv.length >= 3 && btn('이어지는 수순', () => playLine(S, cur, best.pv, live, { me: 'cho' }), 'quiet'), cands.length > 1 && btn('다른 후보와 견주기', () => candView(S, cur, cands, live, cands.findIndex((c) => c.mine) > 0 ? cands.findIndex((c) => c.mine) : 1), 'quiet'), done); done.focus({ preventScroll: true });
           const extra = await Coach.study(cur, best.move, best.pv, 'ai', X.text); if (!live() || res.length !== i + 1 || !done.isConnected) return;
           for (const e of extra) S.more(e.t); if (extra[0] && !X.arrows.length) S.board.set({ arrows: [{ from: extra[0].from, to: extra[0].to, k: extra[0].k || 'good' }] });
           const dp = await Coach.deep(cur, best.move, 'ai'); if (!live() || res.length !== i + 1 || !done.isConnected) return; dp.forEach((x) => S.more(x));
@@ -127,7 +129,7 @@ Object.assign(App, {
           // 내가 한 수 쉰다면 상대가 하려던 일 (엔진이 본 상대의 가장 좋은 수)
           if (!same && grade < 2 || !X.solid) { const f0 = J.flip(cur), z = f0 ? await Eng.search({ fen: f0, depth: 10, movetime: 600, tag: 'ai' }) : null, zl = z && z.lines[0]; if (!live() || res.length !== i + 1 || !done.isConnected) return;
             if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); } } }
-          if (!X.solid && !extra.length && !dp.length && !linked) { const f1 = best.pv[2] && J.push(J.push(cur, best.move), best.pv[1]), X2 = f1 && !J.isPass(best.pv[2]) ? Coach.whyX(f1, best.pv[2], best.pv.slice(2)) : null; S.more(X2 && X2.solid ? `당장의 노림보다 다음 수를 준비하는 자리 잡기예요. 상대가 예상대로 받으면 다음에 이렇게 이어져요: ${X2.text}` : '당장 드러나는 노림은 없는 자리 잡기예요. ‘이어지는 수순’에서 이 기물이 다음에 어떻게 쓰이는지 따라가 보세요.'); }
+          if (!X.solid && !extra.length && !dp.length && !linked) { const f1 = best.pv[2] && J.push(J.push(cur, best.move), best.pv[1]), X2 = f1 && !J.isPass(best.pv[2]) ? Coach.whyX(f1, best.pv[2], best.pv.slice(2)) : null; S.more(X2 && X2.solid ? `당장의 노림보다 다음 수를 준비하는 자리 잡기예요. 상대가 예상대로 받으면 다음에 이렇게 이어져요: ${X2.text}` : '당장 드러나는 노림은 없는 자리 잡기예요. 왜 다른 수가 아니라 이 수인지는 ‘다른 후보와 견주기’에서 후보마다 상대의 응수와 함께 볼 수 있어요.'); }
         };
         if (same) { snd('ok'); S.say('AI와 같은 수를 뒀어요!', true); reveal('ok'); return; }
         if (!my) { reveal('info', J.isPass(best.move) ? 'AI는 여기서 한 수 쉬어요.' : 'AI는 이렇게 뒀어요.'); return; }

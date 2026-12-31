@@ -173,8 +173,9 @@ const Coach = {
     if (t === 'a') return '사를 궁 곁에 붙여 궁성을 단단히 해요';
     const m0 = J.reach(g, a).length, m1 = J.reach(h, b).length;
     if (t === 'c') { const far = Math.abs(J.R(b) - home) >= 6; if (far) return '포를 상대 진영 깊숙이 보내요. 뒤에서 상대 기물들을 겨눠 움직임을 묶어 두려는 뜻이에요'; }
-    if (t === 'r') return m1 > m0 ? `차가 움직일 수 있는 칸이 ${m0}칸에서 ${m1}칸으로 늘어나는 자리예요` : '차를 필요한 줄로 옮겨요';
-    if (m1 > m0) return `${J.jo(n, '이/가')} 움직일 수 있는 칸이 ${m0}칸에서 ${m1}칸으로 늘어요. 기물은 길이 많을수록 힘이 세요`;
+    if (t === 'r') { const dir = me === 'cho' ? 1 : -1, deep = J.reach(h, b).some((q) => J.F(q) === J.F(b) && (J.R(q) - 5.5) * dir > 0 && (J.R(b) - 5.5) * dir < 0); return deep && J.F(a) !== J.F(b) ? '차를 앞이 트인 줄로 옮겨요. 이 줄을 따라 상대 진영까지 한 번에 들어갈 수 있어요' : '차를 다음에 쓸 줄로 옮겨요'; }
+    if (Math.abs(J.F(b) - 4) < Math.abs(J.F(a) - 4)) return `${J.jo(n, '을/를')} 가운데 쪽으로 옮겨요. 가운데에 가까울수록 양쪽 싸움에 모두 닿아요`;
+    if (m1 > m0 + 1) return `${J.jo(n, '을/를')} 길이 더 트인 자리로 옮겨요`;
     return `${J.jo(n, '을/를')} 다음 싸움에 쓸 자리로 옮겨요`;
   },
   /* 내 수(uci) 뒤에 상대가 reply로 받으면 생기는 일: 왜 좋지 않은지. 근거를 댈 수 없으면 null */
@@ -192,6 +193,50 @@ const Coach = {
     return null;
   },
   /* 수순에서 주고받는 기물 셈 (side 기준). 잡고 잡히는 것이 가라앉을 때까지 따라가고, 교환 도중에 수순이 끊기면 null */
+  /* 예상 수순 n수 뒤의 모양에서, 수업에서 배운 눈으로 확인할 수 있는 것만 센다 */
+  ends(fen, pv, side, n) {
+    let f = fen; for (let i = 0; i < n; i++) { f = J.push(f, pv[i]); if (!f) return null; }
+    const g = J.grid(f), home = side === 'cho' ? 1 : 10, o = { back: 0, box: 0, face: 0, nb: 0, r: 0, c: 0 };
+    for (const sq in g) { const p = g[sq]; if (!p || J.sideOf(p) !== side) continue; const t = p.toLowerCase();
+      if (t === 'n' || t === 'b') o.nb++; if (t === 'r') o.r++; if (t === 'c') o.c++;
+      if ((t === 'n' || t === 'b') && J.R(sq) === home) o.back++;
+      if (t === 'r' && J.R(sq) === home && (J.F(sq) === 0 || J.F(sq) === 8)) { const d = side === 'cho' ? 1 : -1; let k = 1, q; while ((q = J.at(J.F(sq), J.R(sq) + d * k)) && !g[q]) k++; if (q && k <= 3 && J.sideOf(g[q]) === side) o.box++; }
+      if (t === 'c' && J.F(sq) === 4 && Math.abs(J.R(sq) - home) <= 2) o.face = 1; }
+    return o;
+  },
+  /* 후보 수 Y가 AI의 수 X보다 왜 못한지(또는 같은지). 확인된 것만 말한다. X, Y = {move, pv, s} */
+  async versus(fen, X, Y, tag, ok) {
+    const out = [], arrows = [], me = J.stm(fen), fx = J.push(fen, X.move), fy = J.push(fen, Y.move), r = Y.pv[1] && !J.isPass(Y.pv[1]) ? Y.pv[1] : null, d = X.s - Y.s;
+    const yx = this.whyX(fen, Y.move, Y.pv); out.push(`이 수가 하는 일: ${yx.text.replace(/ ?[^.]*보다 이 수가 더 크다고 본 거예요\./, '')}`);
+    if (d <= 20) { out.push('AI의 수와 값이 거의 같아요. 이 수를 골랐어도 AI만큼 잘 둔 거예요. 좋은 수가 여럿인 장면에서는 무엇을 골라도 돼요.'); return { out, arrows }; }
+    const pt = Math.max(0.5, Math.round(d / 25) / 2), n0 = out.length;
+    const pun = r && this.punish(fen, Y.move, r, Y.pv.slice(1)), rx = r ? this.whyX(fy, r, Y.pv.slice(1), 'opp') : null;
+    if (pun && d >= 100) out.push(pun); else if (rx && rx.solid) out.push(`이 수에는 상대가 이렇게 받아요(빨간 화살표): ${rx.text}`);
+    if (r && (pun && d >= 100 || rx && rx.solid)) arrows.push({ from: J.split(r)[0], to: J.split(r)[1], k: 'bad' });
+    if (r && d >= 60 && (pun && d >= 100 || rx && rx.solid && J.grid(fy)[J.split(r)[1]]) && J.split(r)[1] !== J.split(Y.move)[1]) {
+      // 같은 응수가 AI의 수 뒤에도 통하는가
+      const legal = J.info(fx).legal.includes(r) && J.grid(fx)[J.split(r)[0]] === J.grid(fy)[J.split(r)[0]];
+      if (!legal) { if (!J.info(fx).check) out.push('AI의 수를 둔 뒤에는 상대가 그 수를 둘 수 없어요. 그 길을 먼저 없앤 것이 AI의 수예요.'); }
+      else if (X.pv[1] !== r) { const a = await Eng.search({ fen: fx, depth: 10, movetime: 700, tag }), b = await Eng.search({ fen: fx, depth: 10, movetime: 700, moves: [r], tag }); if (!ok()) return null;
+        const A = a && a.lines[0], B = b && b.lines[0];
+        if (A && B && A.s - B.s >= 60 && B.pv[1] && !J.isPass(B.pv[1])) { const ax = this.whyX(J.push(fx, r), B.pv[1], B.pv.slice(1)); out.push('AI의 수를 둔 뒤에는 상대의 그 수가 통하지 않아요.' + (ax.solid ? ` 상대가 그래도 두면 내가 이렇게 받아요: ${ax.text}` : ' 두면 상대가 손해를 봐요.')); } } }
+    const yS = this.settle(fen, Y.pv, me), xS = this.settle(fen, X.pv, me), tl = (q) => (q.won.length || q.lost.length ? `${q.lost.length ? J.jo(this.names(q.lost), '을/를') + ' 내주고 ' : ''}${q.won.length ? J.jo(this.names(q.won), '을/를') + ' 얻어요' : '얻는 것이 없어요'}` : '주고받는 기물이 없어요'), sg = (v) => (v > 0 ? '+' : '') + v;
+    if (yS && xS && xS.net > yS.net && d >= 60) out.push(`두 수순을 끝까지 따라가면 여기서 갈려요. 이 수 쪽은 ${tl(yS)}(${sg(yS.net)}점). AI의 수 쪽은 ${tl(xS)}(${sg(xS.net)}점).`);
+    if (out.length === n0 || d >= 40) { const sx = (await this.study(fen, X.move, X.pv, tag, '')).find((e) => /^다음 노림/.test(e.t)); if (!ok()) return null;
+      if (sx) { const sy = (await this.study(fen, Y.move, Y.pv, tag, '')).find((e) => /^다음 노림/.test(e.t)); if (!ok()) return null;
+        if (!sy && !yx.solid) out.push(`AI의 수에는 다음 노림이 있어요. ${sx.t.replace(/^다음 노림: /, '')} 이 수에는 그런 다음 노림이 없어서 상대가 마음 놓고 자기 할 일을 해요.`); } }
+    const n = Math.min(6, X.pv.length, Y.pv.length) & ~1;
+    if (n >= 4) { const ex = this.ends(fen, X.pv, me, n), ey = this.ends(fen, Y.pv, me, n), ox = this.ends(fen, X.pv, J.other(me), n), oy = this.ends(fen, Y.pv, J.other(me), n), fs = [];
+      if (ex && ey && ox && oy) {
+        if (ex.back < ey.back && ex.nb === ey.nb) fs.push(`첫 줄에 남은 내 마·상이 AI의 수 쪽은 ${ex.back}개, 이 수 쪽은 ${ey.back}개예요. 기물을 먼저 내보낸 쪽이 싸움에 쓸 손이 많아요`);
+        if (ex.box < ey.box && ex.r === ey.r) fs.push('이 수 쪽에서는 구석에 있는 내 차의 앞길이 아직 내 기물에 막혀 있고, AI의 수 쪽에서는 그 길이 열려 있어요');
+        if (ex.face > ey.face && ex.c === ey.c) fs.push('AI의 수 쪽에서는 내 포가 가운데 줄(면포)에 서 있고, 이 수 쪽에서는 그렇지 않아요');
+        if (ox.face < oy.face && ox.c === oy.c) fs.push('이 수 쪽에서는 상대가 면포를 세우고, AI의 수 쪽에서는 세우지 못해요');
+        if (fs.length) out.push(`AI가 예상하는 수순대로 ${n}수가 지난 모양을 견주면: ${fs.slice(0, 2).join('. ')}.`); } }
+    if (out.length === n0) out.push(d < 70 ? `기물 셈이나 당장의 노림으로는 차이가 드러나지 않아요. AI의 평가로 약 ${pt}점의 작은 차이이고, 실전에서는 이 수도 충분히 둘 수 있어요. 이런 장면은 정답이 하나가 아니에요.` : `당장 기물을 잃는 수는 아니에요. 다만 AI의 평가로 약 ${pt}점 차이가 나요. 아래 ‘이 수순 넘겨 보기’로 상대가 어떻게 판을 넓혀 가는지 따라가 보세요.`);
+    else out.push(d >= 500 ? 'AI의 평가로는 아주 큰 차이예요.' : `AI의 평가로는 약 ${pt}점 차이예요.`);
+    return { out, arrows };
+  },
   settle(fen, pv, side, max) {
     let f = fen, quiet = 0; const won = [], lost = []; max = max || 10;
     for (let i = 0; i < Math.min(max, pv.length); i++) { const m = pv[i], c = J.isPass(m) ? null : J.grid(f)[J.split(m)[1]]; if (c) { (J.sideOf(c) === side ? lost : won).push(c); quiet = 0; } else if (++quiet >= 2 && i >= 1) break; f = J.push(f, m); if (!f) return null; if (i === Math.min(max, pv.length) - 1 && c) return null; }

@@ -58,3 +58,5 @@ nav a, .gear { display: flex; align-items: center; padding: 0 14px; color: var(-
 .plan .go { font-style: normal; color: var(--pine); font-size: 14px; font-weight: 600; white-space: nowrap; }
 
 .mk.ring { fill: none; stroke: var(--pine); stroke-width: 5; } .arw { opacity: .82; } .score span { white-space: nowrap; } .score { flex-wrap: wrap; } .acts { flex-wrap: wrap; } .legend { font-size: 13px; color: var(--mute); margin-top: 10px; } .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 5px 0 10px; } .legend i:first-child { margin-left: 0; }
+
+.cands { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .cand { text-align: left; padding: 10px 12px; border-radius: 10px; border: 2px solid transparent; background: #fff; cursor: pointer; font: inherit; color: inherit; } .cand b { display: block; font-size: 15px; } .cand span { font-size: 13px; color: var(--mute); } .cand.on { border-color: var(--pine); } .cand:focus-visible { outline: 2px solid var(--pine); } .cand-x > span:first-child { display: block; }

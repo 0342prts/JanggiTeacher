@@ -95,6 +95,31 @@ function runPuzzle(S, p, o) {
 }
 /* 수순을 한 수씩, 수마다 한 줄 설명과 함께 보여 준다 */
 /* 수순을 한 수씩 넘겨 보기. 사용자가 앞뒤로 움직이고, 닫으면 보던 화면으로 돌아온다 */
+/* 후보 수 견주기: cands[0]이 AI의 수. 후보를 누르면 판에 보여 주고, 왜 AI의 수만 못한지(또는 같은지) 확인된 것만 말한다 */
+function candView(S, fen, cands, alive, pick) {
+  const keep = [...S.acts.children], st = Object.assign({}, S.board.st), fbKeep = [...S.fb.childNodes], fbCls = S.fb.className, talk = S.talk.textContent, small = S.talk.classList.contains('small'), mf = S.moveFn; S.moveFn = null;
+  const g = J.grid(fen), X = cands[0], cache = {}; let cur = -1, open = true;
+  return new Promise((done) => {
+    const close = () => { open = false; Eng.cancel('cand'); S.board.set(Object.assign(st, { arrows: st.arrows || [], marks: st.marks || [] })); S.talk.textContent = talk; S.talk.classList.toggle('small', small); S.fb.className = fbCls; S.fb.textContent = ''; S.fb.append(...fbKeep); S.act(...keep); S.moveFn = mf; done(); };
+    const list = el('div', { class: 'cands' }), body = el('div', { class: 'cand-x' });
+    const up = J.stm(fen) === 'cho' ? 1 : -1, dirOf = (a, b) => { const df = (J.F(b) - J.F(a)) * up, dr = (J.R(b) - J.R(a)) * up; return (df ? (df < 0 ? '왼쪽' : '오른쪽') : '') + (df && dr ? ' ' : '') + (dr ? (dr > 0 ? '앞으로' : '뒤로') : '으로'); };
+    const tagOf = (c, i) => (i === 0 ? 'AI의 수' : X.s - c.s <= 20 ? '값이 거의 같아요' : X.s - c.s >= 500 ? '크게 아래' : `약 ${Math.max(0.5, Math.round((X.s - c.s) / 25) / 2)}점 아래`);
+    const bs = cands.map((c, i) => { const [a, b] = J.split(c.move), cap = g[b]; return el('button', { class: 'cand', type: 'button', on: { click: () => show(i) } }, el('b', {}, `${'①②③④'[i]} ${J.pieceName(g[a])}${cap ? '로 ' + J.pieceName(cap) + ' 잡기' : ' ' + dirOf(a, b)}${c.mine ? ' · 내 수' : ''}`), el('span', {}, tagOf(c, i))); });
+    list.append(...bs);
+    const put = (lines) => { body.textContent = ''; lines.forEach((t, k) => body.append(el('span', { class: k ? 'more-t' : '' }, t))); };
+    const show = async (i) => {
+      if (!alive() || !open) return; cur = i; bs.forEach((b, k) => b.classList.toggle('on', k === i)); const c = cands[i], [a, b] = J.split(c.move);
+      S.board.set({ fen: J.push(fen, c.move), last: c.move, marks: [], arrows: [{ from: a, to: b, k: 'good' }], moves: [] });
+      const line = btn('이 수순 넘겨 보기', () => playLine(S, fen, c.pv, alive, { me: J.stm(fen), title: i ? '이 후보를 뒀을 때 AI가 예상하는 수순이에요.' : 'AI의 수 뒤에 예상되는 수순이에요.' }), 'quiet'), cl = btn('돌아가기', close, 'pri');
+      S.act(c.pv.length >= 2 && line, cl);
+      if (i === 0) { put([`AI의 수: ${Coach.whyX(fen, c.move, c.pv).text}`, '다른 후보를 눌러 이 수와 어디서 갈리는지 보세요.']); return; }
+      if (!cache[i]) { put(['이 후보를 AI의 수와 견주어 보고 있어요…']); Eng.cancel('cand'); const r = await Coach.versus(fen, X, c, 'cand', () => open && cur === i && alive()); if (!r) return; cache[i] = r; }
+      if (cur !== i || !open) return; put(cache[i].out); S.board.set({ arrows: [{ from: a, to: b, k: 'good' }].concat(cache[i].arrows) });
+    };
+    S.talk.textContent = 'AI가 살펴본 후보들이에요. 하나씩 눌러 AI의 수와 견주어 보세요.'; S.talk.classList.add('small');
+    S.fb.className = 'fb'; S.fb.textContent = ''; S.fb.append(list, body); show(pick || 0);
+  });
+}
 function playLine(S, fen, line, alive, o) {
   o = o || {}; const me = o.me || J.stm(fen), n = Math.min(line.length, o.max || 6), fens = [fen]; for (let i = 0; i < n; i++) { const f = J.push(fens[i], line[i]); if (!f) break; fens.push(f); }
   const keep = [...S.acts.children], st = Object.assign({}, S.board.st), fbKeep = [...S.fb.childNodes], fbCls = S.fb.className, talk = S.talk.textContent, small = S.talk.classList.contains('small'), mf = S.moveFn; S.moveFn = null; let i = 0;
