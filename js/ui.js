@@ -219,7 +219,7 @@ async function runLine(S, s, done, next) {
     const m = ms[i], [a, b] = J.split(m); let miss = 0;
     await new Promise((ok) => {
       const put = (o2) => S.board.set(Object.assign({ fen, last, marks: [], arrows: s.ask ? [] : [{ from: a, to: b, k: 'good' }], moves: J.info(fen).legal.filter((x) => !J.isPass(x)) }, o2)); S.extra.textContent = `${i / 2 + 1} / ${Math.ceil(ms.length / 2)}`; put();
-      const hint = () => { clean = false; miss++; S.note('info', miss > 1 ? '화살표대로 둬 보세요.' : '이런 일을 하는 수예요: ' + Coach.why(fen, m)); put(miss > 1 ? { arrows: [{ from: a, to: b, k: 'good' }] } : { marks: [{ sq: a, k: 'hint' }] }); };
+      const hint = () => { clean = false; miss++; S.note('info', miss > 1 ? '화살표대로 둬 보세요.' : B.plan && B.plan[i] ? '이 수의 구상을 떠올려 보세요: ' + B.plan[i] : '이런 일을 하는 수예요: ' + Coach.why(fen, m)); put(miss > 1 ? { arrows: [{ from: a, to: b, k: 'good' }] } : { marks: [{ sq: a, k: 'hint' }] }); };
       S.act(s.ask && btn('힌트', hint, 'quiet'));
       S.moveFn = async (x) => {
         if (x !== m) {
@@ -227,14 +227,14 @@ async function runLine(S, s, done, next) {
           if (s.ask && Eng.ready) { const [A, B2] = await Promise.all([Eng.search({ fen: f0, depth: 9, movetime: 500, moves: [m], tag: 'why' }), Eng.search({ fen: f0, depth: 9, movetime: 500, moves: [x], tag: 'why' })]); if (tok !== App.tok || fen !== f0 || !A || !B2 || !A.lines[0] || !B2.lines[0] || !$('.fb.no')) return; const d = A.lines[0].s - B2.lines[0].s, pn = Coach.punish(f0, x, B2.lines[0].pv[1], B2.lines[0].pv.slice(1)); S.more(d <= 40 ? '방금 둔 수도 값은 비슷해요. 다만 여기서는 정석의 순서를 몸에 익히는 중이에요.' : (pn || `AI는 방금 둔 수를 정석보다 ${d >= 75 ? `기물 점수로 약 ${Math.round(d / 50)}점` : '조금'} 낮게 봐요.`)); }
           return;
         }
-        S.moveFn = null; snd('move'); const X = Coach.whyX(fen, m); fen = J.push(fen, m); last = m; S.board.set({ fen, last, arrows: X.arrows.slice(0, 2), marks: [], moves: [] }, m); S.note('ok', X.text); ok(); };
+        S.moveFn = null; snd('move'); const X = Coach.whyX(fen, m); fen = J.push(fen, m); last = m; S.board.set({ fen, last, arrows: X.arrows.slice(0, 2), marks: [], moves: [] }, m); S.note('ok', X.text); if (B.plan && B.plan[i]) S.more('구상: ' + B.plan[i]); ok(); };
     });
     if (tok !== App.tok) return; const r = ms[i + 1]; if (r) {
       if (!s.ask) await new Promise((ok) => S.act(btn('상대 수 보기', ok, 'pri'))); else await wait(700); if (tok !== App.tok) return;
-      const X = Coach.whyX(fen, r, null, 'opp'); fen = J.push(fen, r); last = r; snd('move'); S.board.set({ fen, last, moves: [], arrows: s.ask ? [] : X.arrows.slice(0, 2).map((z) => Object.assign({}, z, { k: 'bad' })) }, r); if (!s.ask) { S.note('info', '상대: ' + X.text); }
+      const X = Coach.whyX(fen, r, null, 'opp'); fen = J.push(fen, r); last = r; snd('move'); S.board.set({ fen, last, moves: [], arrows: s.ask ? [] : X.arrows.slice(0, 2).map((z) => Object.assign({}, z, { k: 'bad' })) }, r); if (!s.ask) { S.note('info', '상대: ' + X.text); if (B.plan && B.plan[i + 1]) S.more('구상: ' + B.plan[i + 1]); }
     }
   }
-  S.extra.textContent = ''; S.note('ok', s.ask ? (clean ? '열두 수를 도움 없이 떠올렸어요.' : '끝까지 왔어요. 며칠 뒤 복습에서 다시 만나요.') : '여기까지가 정석의 뼈대예요. 이제 화살표 없이 해 볼게요.'); S.act(btn(next, () => done({ clean }), 'pri'));
+  S.extra.textContent = ''; S.note('ok', s.ask ? (clean ? '수순을 도움 없이 끝까지 떠올렸어요.' : '끝까지 왔어요. 며칠 뒤 복습에서 다시 만나요.') : (B.sum ? B.sum + ' ' : '여기까지가 정석의 뼈대예요. ') + '이제 화살표 없이 해 볼게요.'); S.act(btn(next, () => done({ clean }), 'pri'));
 }
 /* 목표가 있는 작은 대국 */
 async function runBattle(S, s, done, next) {
