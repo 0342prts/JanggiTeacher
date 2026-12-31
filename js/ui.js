@@ -105,12 +105,13 @@ function candView(S, fen, cands, alive, pick) {
     const up = J.stm(fen) === 'cho' ? 1 : -1, dirOf = (a, b) => { const df = (J.F(b) - J.F(a)) * up, dr = (J.R(b) - J.R(a)) * up; return (df ? (df < 0 ? '왼쪽' : '오른쪽') : '') + (df && dr ? ' ' : '') + (dr ? (dr > 0 ? '앞으로' : '뒤로') : '으로'); };
     const tagOf = (c, i) => (i === 0 ? 'AI의 수' : X.s - c.s <= 20 ? '값이 거의 같아요' : X.s - c.s >= 500 ? '크게 아래' : `약 ${Math.max(0.5, Math.round((X.s - c.s) / 25) / 2)}점 아래`);
     const bs = cands.map((c, i) => { const [a, b] = J.split(c.move), cap = g[b]; return el('button', { class: 'cand', type: 'button', on: { click: () => show(i) } }, el('b', {}, `${'①②③④'[i]} ${J.pieceName(g[a])}${cap ? '로 ' + J.pieceName(cap) + ' 잡기' : ' ' + dirOf(a, b)}${c.mine ? ' · 내 수' : ''}`), el('span', {}, tagOf(c, i))); });
+    bs.forEach((b, i) => { const t = b.firstChild.textContent.replace(/^. /, '').replace(' · 내 수', ''); if (bs.some((o, k) => k !== i && o.firstChild.textContent.replace(/^. /, '').replace(' · 내 수', '').replace(/ \(.*\)$/, '') === t)) { const a = J.split(cands[i].move)[0], col = up > 0 ? J.F(a) + 1 : 9 - J.F(a), row = up > 0 ? J.R(a) : 11 - J.R(a); b.firstChild.textContent = b.firstChild.textContent.replace(t, `${t} (왼쪽에서 ${col}째 줄, 아래에서 ${row}째 칸의 ${J.pieceName(g[a])})`); } });
     list.append(...bs);
     const put = (lines) => { body.textContent = ''; lines.forEach((t, k) => body.append(el('span', { class: k ? 'more-t' : '' }, t))); };
     const show = async (i) => {
       if (!alive() || !open) return; cur = i; bs.forEach((b, k) => b.classList.toggle('on', k === i)); const c = cands[i], [a, b] = J.split(c.move);
       S.board.set({ fen: J.push(fen, c.move), last: c.move, marks: [], arrows: [{ from: a, to: b, k: 'good' }], moves: [] });
-      const line = btn('이 수순 넘겨 보기', () => playLine(S, fen, c.pv, alive, { me: J.stm(fen), title: i ? '이 후보를 뒀을 때 AI가 예상하는 수순이에요.' : 'AI의 수 뒤에 예상되는 수순이에요.' }), 'quiet'), cl = btn('돌아가기', close, 'pri');
+      const line = btn('이 수순 넘겨 보기', () => playLine(S, fen, c.pv, alive, { me: J.stm(fen), plain: i > 0, title: i ? '이 후보를 뒀을 때 AI가 예상하는 수순이에요.' : 'AI의 수 뒤에 예상되는 수순이에요.' }), 'quiet'), cl = btn('돌아가기', close, 'pri');
       S.act(c.pv.length >= 2 && line, cl);
       if (i === 0) { put([`AI의 수: ${Coach.whyX(fen, c.move, c.pv).text}`, '다른 후보를 눌러 이 수와 어디서 갈리는지 보세요.']); return; }
       if (!cache[i]) { put(['이 후보를 AI의 수와 견주어 보고 있어요…']); Eng.cancel('cand'); const r = await Coach.versus(fen, X, c, 'cand', () => open && cur === i && alive()); if (!r) return; cache[i] = r; }
@@ -129,7 +130,7 @@ function playLine(S, fen, line, alive, o) {
       if (!alive()) return; i = Math.max(0, Math.min(fens.length - 1, i + d)); const m = i ? line[i - 1] : null, mine = i && J.stm(fens[i - 1]) === me;
       if (d > 0 && m) snd('move'); S.board.set({ fen: fens[i], last: m, marks: [], arrows: [], moves: [] }, d > 0 ? m : undefined);
       S.talk.textContent = o.title || 'AI가 예상한 수순이에요. 실제 대국은 다르게 흘러갈 수 있어요.'; S.talk.classList.add('small');
-      const cp = i && mine && o.cap ? o.cap(i, fens[i - 1], m, line) : null; S.note(cp ? 'warn' : 'info', cp ? `${i}. 나: ${cp}` : i ? `${i}. ${mine ? '나' : '상대'}: ${Coach.why(fens[i - 1], m, null, mine ? null : 'opp')}` : (o.start || '여기서 시작해요. ‘다음 수’를 눌러 한 수씩 보세요.'));
+      const cp = i && mine && o.cap ? o.cap(i, fens[i - 1], m, line) : null; S.note(cp ? 'warn' : 'info', cp ? `${i}. 나: ${cp}` : i ? `${i}. ${mine ? '나' : '상대'}: ${Coach.why(fens[i - 1], m, null, mine ? null : 'opp').replace(o.plain ? / ?[^.]*보다 이 수가 더 크다고 본 거예요\./ : /$^/, '')}` : (o.start || '여기서 시작해요. ‘다음 수’를 눌러 한 수씩 보세요.'));
       const nx = btn(i < fens.length - 1 ? `다음 수 (${i}/${fens.length - 1})` : '돌아가기', () => (i < fens.length - 1 ? show(1) : close()), 'pri');
       S.act(btn('닫기', close, 'quiet'), i > 0 && btn('이전 수', () => show(-1), 'quiet'), nx); nx.focus({ preventScroll: true });
     };

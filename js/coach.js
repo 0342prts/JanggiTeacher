@@ -221,20 +221,21 @@ const Coach = {
         const A = a && a.lines[0], B = b && b.lines[0];
         if (A && B && A.s - B.s >= 60 && B.pv[1] && !J.isPass(B.pv[1])) { const ax = this.whyX(J.push(fx, r), B.pv[1], B.pv.slice(1)); out.push('AI의 수를 둔 뒤에는 상대의 그 수가 통하지 않아요.' + (ax.solid ? ` 상대가 그래도 두면 내가 이렇게 받아요: ${ax.text}` : ' 두면 상대가 손해를 봐요.')); } } }
     const yS = this.settle(fen, Y.pv, me), xS = this.settle(fen, X.pv, me), tl = (q) => (q.won.length || q.lost.length ? `${q.lost.length ? J.jo(this.names(q.lost), '을/를') + ' 내주고 ' : ''}${q.won.length ? J.jo(this.names(q.won), '을/를') + ' 얻어요' : '얻는 것이 없어요'}` : '주고받는 기물이 없어요'), sg = (v) => (v > 0 ? '+' : '') + v;
-    if (yS && xS && xS.net > yS.net && d >= 60) out.push(`두 수순을 끝까지 따라가면 여기서 갈려요. 이 수 쪽은 ${tl(yS)}(${sg(yS.net)}점). AI의 수 쪽은 ${tl(xS)}(${sg(xS.net)}점).`);
+    const told = yS && xS && xS.net > yS.net && d >= 60 && (xS.net - yS.net) * 50 >= d * 0.4;
+    if (told) out.push(`두 수순을 끝까지 따라가면 여기서 갈려요. 이 수 쪽은 ${tl(yS)}(${sg(yS.net)}점). AI의 수 쪽은 ${tl(xS)}(${sg(xS.net)}점).`);
     if (out.length === n0 || d >= 40) { const sx = (await this.study(fen, X.move, X.pv, tag, '')).find((e) => /^다음 노림/.test(e.t)); if (!ok()) return null;
       if (sx) { const sy = (await this.study(fen, Y.move, Y.pv, tag, '')).find((e) => /^다음 노림/.test(e.t)); if (!ok()) return null;
         if (!sy && !yx.solid) out.push(`AI의 수에는 다음 노림이 있어요. ${sx.t.replace(/^다음 노림: /, '')} 이 수에는 그런 다음 노림이 없어서 상대가 마음 놓고 자기 할 일을 해요.`); } }
     const n = Math.min(6, X.pv.length, Y.pv.length) & ~1;
-    if (n >= 4) { const ex = this.ends(fen, X.pv, me, n), ey = this.ends(fen, Y.pv, me, n), ox = this.ends(fen, X.pv, J.other(me), n), oy = this.ends(fen, Y.pv, J.other(me), n), fs = [];
+    if (n >= 4 && d < 150 && !(pun && d >= 100)) { const ex = this.ends(fen, X.pv, me, n), ey = this.ends(fen, Y.pv, me, n), ox = this.ends(fen, X.pv, J.other(me), n), oy = this.ends(fen, Y.pv, J.other(me), n), fs = [];
       if (ex && ey && ox && oy) {
         if (ex.back < ey.back && ex.nb === ey.nb) fs.push(`첫 줄에 남은 내 마·상이 AI의 수 쪽은 ${ex.back}개, 이 수 쪽은 ${ey.back}개예요. 기물을 먼저 내보낸 쪽이 싸움에 쓸 손이 많아요`);
         if (ex.box < ey.box && ex.r === ey.r) fs.push('이 수 쪽에서는 구석에 있는 내 차의 앞길이 아직 내 기물에 막혀 있고, AI의 수 쪽에서는 그 길이 열려 있어요');
-        if (ex.face > ey.face && ex.c === ey.c) fs.push('AI의 수 쪽에서는 내 포가 가운데 줄(면포)에 서 있고, 이 수 쪽에서는 그렇지 않아요');
-        if (ox.face < oy.face && ox.c === oy.c) fs.push('이 수 쪽에서는 상대가 면포를 세우고, AI의 수 쪽에서는 세우지 못해요');
+        if (ex.face > ey.face && ex.c === ey.c) fs.push('AI의 수 쪽에서는 내 포가 이미 가운데 줄(면포)에 서 있고, 이 수 쪽에서는 아직이에요');
+        if (ox.face < oy.face && ox.c === oy.c) fs.push('이 수 쪽에서는 상대가 벌써 면포를 세웠고, AI의 수 쪽에서는 아직 세우지 못했어요');
         if (fs.length) out.push(`AI가 예상하는 수순대로 ${n}수가 지난 모양을 견주면: ${fs.slice(0, 2).join('. ')}.`); } }
     if (out.length === n0) out.push(d < 70 ? `기물 셈이나 당장의 노림으로는 차이가 드러나지 않아요. AI의 평가로 약 ${pt}점의 작은 차이이고, 실전에서는 이 수도 충분히 둘 수 있어요. 이런 장면은 정답이 하나가 아니에요.` : `당장 기물을 잃는 수는 아니에요. 다만 AI의 평가로 약 ${pt}점 차이가 나요. 아래 ‘이 수순 넘겨 보기’로 상대가 어떻게 판을 넓혀 가는지 따라가 보세요.`);
-    else out.push(d >= 500 ? 'AI의 평가로는 아주 큰 차이예요.' : `AI의 평가로는 약 ${pt}점 차이예요.`);
+    else out.push(d >= 500 ? 'AI의 평가로는 아주 큰 차이예요.' : d >= 150 && !told && !(pun && d >= 100) ? `AI의 평가로는 약 ${pt}점 차이예요. 위에 적은 것만으로는 이 차이가 다 설명되지 않아요. ‘이 수순 넘겨 보기’로 몇 수 뒤에 무엇을 잃는지 직접 확인해 보세요.` : `AI의 평가로는 약 ${pt}점 차이예요.`);
     return { out, arrows };
   },
   settle(fen, pv, side, max) {

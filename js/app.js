@@ -109,7 +109,7 @@ Object.assign(App, {
       let mine = my && A.lines.find((l) => l.move === my);
       if (my && !mine) { const x = await Eng.search({ fen: cur, depth: 11, movetime: 1500, moves: [my], tag: 'ai' }); if (!live()) return; mine = x && x.lines[0]; }
       const loss = mine ? Math.max(0, top.s - mine.s) : 9999, same = my === best.move, grade = same || loss <= 20 ? 2 : loss <= 70 ? 1 : 0;
-      const gap = loss >= 400 ? '아주 큰 차이예요' : loss >= 150 ? '꽤 큰 차이예요' : '졸 하나쯤의 차이예요';
+      const gap = loss >= 400 ? '아주 큰 차이예요' : loss >= 150 ? '꽤 큰 차이예요' : `AI의 평가로 약 ${Math.max(0.5, Math.round(loss / 25) / 2)}점 차이예요(졸 하나가 2점)`;
       if (legal.length) { res.push(grade); D.aiLog = (D.aiLog || []).concat(grade).slice(-60); if (grade === 0 && !J.isPass(best.move)) { Store.miss('a' + Date.now().toString(36) + G.moves.length, { t: 'my', q: 'AI 수 맞히기에서 놓친 장면이에요. AI가 둔 수를 떠올려 보세요.', fen: cur, sol: [best.move], alt: A.lines.filter((l) => top.s - l.s <= 20).map((l) => l.move), pv: best.pv.slice(0, 5), s: top.s, d: D.rating }); missN++; } }
       const cands = [best].concat(my && mine && my !== best.move ? [Object.assign({ mine: true }, mine, { move: my })] : [], A.lines.filter((l) => l.move !== best.move && l.move !== my && !J.isPass(l.move))).slice(0, 4).filter((c) => !J.isPass(c.move));
       await new Promise((next) => {
@@ -148,7 +148,7 @@ Object.assign(App, {
         }
         if (grade < 2 && reply && !J.isPass(reply) && (why || (rx && rx.solid))) S.board.set({ arrows: [{ from: J.split(reply)[0], to: J.split(reply)[1], k: 'bad' }] });
         const show = btn('AI의 수 보기', () => reveal('info', 'AI는 이렇게 뒀어요.'), 'pri');
-        S.act(mine && mine.pv.length >= 2 && btn('내 수 뒤의 수순', () => playLine(S, cur, mine.pv, live, { me: 'cho', title: '내가 둔 수 뒤에 AI가 예상하는 수순이에요.' }), 'quiet'), show); show.focus({ preventScroll: true });
+        S.act(mine && mine.pv.length >= 2 && btn('내 수 뒤의 수순', () => playLine(S, cur, mine.pv, live, { me: 'cho', plain: true, title: '내가 둔 수 뒤에 AI가 예상하는 수순이에요.' }), 'quiet'), show); show.focus({ preventScroll: true });
       });
       if (!live()) return; Eng.cancel('ai'); G.moves.push(best.move); fen = J.push(cur, best.move); seen.add(J.key(fen)); Store.save();
       if (!J.info(fen).over && !G.over) {
