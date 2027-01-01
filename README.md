@@ -17,6 +17,7 @@ python3 serve.py          # http://localhost:8765 가 열린다
 | `index.html`, `css/app.css` | 공부방 (오늘 · 수업 · 문제 · 대국 · 설정) |
 | `js/rules.js` | 좌표, 기물 길, 기보 표기, ffish 감싸기 |
 | `js/content.js` | 수업 내용 (여섯 단원) 과 정석 |
+| `js/scenes.js` | 해설 장면: 이유를 직접 쓴 중반 장면 묶음 |
 | `js/puzzles.js` | 문제 은행 (`tools/build-puzzles.js`가 만든다) |
 | `js/coach.js` | 수의 뜻, 외통 풀이, 실수 설명을 말로 만든다 |
 | `js/store.js` | 학습 기록, 간격 복습, 문제 고르기 |
@@ -29,6 +30,7 @@ python3 serve.py          # http://localhost:8765 가 열린다
 
 ```
 node tools/test-rules.js      # 기물 길이 ffish 합법수와 같은지 무작위 대국으로 대조
+node tools/test-scenes.js     # 해설 장면의 수와 설명을 판에 대조
 node tools/test-content.js    # 수업의 정답·외통·정석 수순 검증
 node tools/bot.js             # 모든 수업을 실제 화면에서 끝까지 진행 (serve.py 실행 중이어야 함)
 ```
