@@ -67,5 +67,6 @@ require('./ff-node')().then((J) => {
   // 13차 뒤 다듬은 문장
   f = P(S.s7.fen, S.s7.line); eq('s7 상이 사를 잡을 수 있음', legal(f, 'i1f3'), true); eq('s7 궁이 되잡음', legal(P(f, ['i1f3']), 'e3f3'), true);
   f = P(S.s18.fen, S.s18.line); eq('s18 상이 포를 되잡을 수 있음', legal(f, 'h4f1'), true);
+  eq('s7 차가 궁성 가운데를 봄', att(P(J.flip(S.s7.fen), ['a3e3', 'e2e3', 'f6f3']), 'e2', 'han').includes('f3'), true);
   console.log(bad ? `해설 장면 ${bad}곳이 판과 달라요` : `해설 장면 ${ctx.SCENES.length}개 이상 없음`);
 });
