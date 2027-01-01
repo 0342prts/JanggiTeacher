@@ -40,3 +40,11 @@ node tools/bot.js             # 모든 수업을 실제 화면에서 끝까지 �
 ## 라이선스
 
 엔진 Fairy-Stockfish와 ffish.js는 GPL-3.0, 기물 그림은 Leo Ha(Yeo123)의 작품으로 GFDL을 따른다.
+
+## Windows 실행 파일 만들기
+
+```
+sh tools/build-exe.sh        # dist/장기공부방.exe (Go 필요)
+```
+
+`launcher/main.go`가 앱 전체를 exe 하나에 담는다. 실행하면 내 컴퓨터 안에서만 열리는 작은 서버를 띄우고 브라우저를 연다. 설치나 인터넷 연결은 필요 없다.
