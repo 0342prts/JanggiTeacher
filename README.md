@@ -48,3 +48,7 @@ sh tools/build-exe.sh        # dist/장기공부방.exe (Go 필요)
 ```
 
 `launcher/main.go`가 앱 전체를 exe 하나에 담는다. 실행하면 내 컴퓨터 안에서만 열리는 작은 서버를 띄우고 브라우저를 연다. 설치나 인터넷 연결은 필요 없다.
+
+## 웹에 올리기 (GitHub Pages)
+
+저장소 Settings → Pages에서 main 브랜치의 / (root)를 고르면 된다. 보안 헤더를 붙일 수 없는 호스팅이라 `js/isolate.js`와 `sw.js`가 대신 붙이고, 처음 열 때 화면이 한 번 자동으로 새로 고쳐진다. `.nojekyll`은 파일을 그대로 올리게 하는 표시다.
