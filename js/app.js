@@ -95,7 +95,7 @@ Object.assign(App, {
     const todo = SCENES.filter((s) => !(D.scn[s.id] && D.scn[s.id].ok)).sort((a, b) => (D.scn[a.id] ? 1 : 0) - (D.scn[b.id] ? 1 : 0)), list = (todo.length ? todo : SCENES).slice(0, 5), again = !todo.length; let clean = 0; const keys = [];
     for (let n = 0; n < list.length; n++) {
       const s = list[n], legal = J.info(s.fen).legal.filter((m) => !J.isPass(m)); let tries = 0, hint = 0, shown = false;
-      S.title(`해설 장면 ${n + 1} / ${list.length}`); S.progress(n, list.length); S.extra.textContent = again ? '다시 풀기' : '';
+      S.title(`해설 장면 ${n + 1} / ${list.length}`); S.progress(n, list.length); S.extra.textContent = again ? '다시 풀기' : `전체 ${SCENES.length}장면 가운데 ${SCENES.length - todo.length}장면을 한 번에 맞혔어요`;
       const ask = () => { S.board.set({ fen: s.fen, last: s.last, marks: hint ? [{ sq: J.split(s.best)[0], k: 'hint' }] : [], arrows: arr(s.arrows), moves: legal }); S.say(s.ask); if (hint) S.note('info', `동그라미 친 ${J.jo(J.pieceName(J.grid(s.fen)[J.split(s.best)[0]]), '을/를')} 움직여 보세요.`);
         S.act(btn('정답 보기', () => go(null), 'quiet'), !hint && btn('힌트', () => { hint = 1; ask(); }, 'quiet')); };
       let go; const solved = new Promise((done) => {

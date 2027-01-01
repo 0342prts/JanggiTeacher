@@ -41,5 +41,28 @@ require('./ff-node')().then((J) => {
   f = S.s9.fen; eq('s9 가운데 졸이 마의 길목을 막음', legal(P(f, ['e5e6']), 'd6f5'), false); eq('s9 옆 졸이면 마가 달아남', legal(P(f, ['e5d5']), 'd6f5'), true); eq('s9 옆 졸도 마를 노림', att(P(f, ['e5d5']), 'd6', 'cho').includes('d5'), true);
   f = S.s4.fen; eq('s4 올린 사가 포를 노림', att(P(f, ['f3f8', 'd10e9']), 'f8', 'han').includes('e9'), true); eq('s2 왼쪽에 다리 없음', J.grid(S.s2.fen).d7 || J.grid(S.s2.fen).c7 || J.grid(S.s2.fen).b7 || J.grid(S.s2.fen).a7 || '', '');
   f = S.s1.fen; eq('s1 되잡은 차가 다시 외통 노림', J.info(P(J.flip(P(f, ['g4g5', 'g8g5'])), ['g5g1'])).over, true); eq('s1 포로 막을 수 있음', legal(P(f, ['g4g5', 'g8g5']), 'e3e1'), true);
+  // s10: 양걸이
+  f = P(S.s10.fen, ['e4d6']); eq('s10 뛰어든 자리 안전', att(f, 'd6', 'han'), ''); for (const q of ['c8', 'e8', 'f5', 'f7']) eq('s10 마가 노림 ' + q, att(f, q, 'cho').includes('d6'), true); eq('s10 마 지킴 없음', att(f, 'c8', 'han'), ''); eq('s10 포 지킴 없음', att(f, 'f5', 'han'), ''); eq('s10 병이 마를 노림', att(P(f, ['c7d7']), 'd6', 'han').includes('d7'), true); eq('s10 잡은 뒤 안전', att(P(f, ['c7d7', 'd6f5']), 'f5', 'han'), '');
+  // s11: 차의 양걸이
+  f = P(S.s11.fen, ['b10b8']); eq('s11 포를 노림', att(f, 'a8', 'cho').includes('b8'), true); eq('s11 사를 노림', att(f, 'd8', 'cho').includes('b8'), true); eq('s11 차 안전', att(f, 'b8', 'han'), ''); eq('s11 포 잡은 뒤 안전', att(P(f, ['f10e9', 'b8a8']), 'a8', 'han'), ''); eq('s11 사는 궁과 차가 지킴', att(S.s11.fen, 'f10', 'han'), 'f9,i10');
+  // s12: 마로 차
+  f = S.s12.fen; eq('s12 차는 병만 지킴', att(P(f, ['e5f7']), 'f7', 'han'), 'g7'); eq('s12 d7은 병', J.grid(f).d7, 'p'); eq('s12 f7은 차', J.grid(f).f7, 'r');
+  // s13: 포가 비키면 상의 길이 열림
+  f = S.s13.fen; eq('s13 지금은 상이 못 잡음', legal(f, 'e3h1'), false); eq('s13 포가 잡는 것은 사', J.grid(f).f10, 'a'); eq('s13 옆으로 치워도 열림', legal(J.flip(P(f, ['f3d3'])), 'e3h1'), true); eq('s13 차가 달아남', legal(P(f, ['f3d3']), 'h1i1'), true); eq('s13 달아난 차는 상이 못 잡음', att(P(f, ['f3d3', 'h1i1']), 'i1', 'cho').includes('e3'), false);
+  // s14: 싼 기물부터
+  f = S.s14.fen; eq('s14 병이 차를 노림', att(f, 'd5', 'han').includes('d6'), true); eq('s14 내 쪽', att(f, 'd6', 'cho'), 'd5,e4'); eq('s14 상대 쪽', att(f, 'd6', 'han'), 'a6,c8'); eq('s14 뒤의 차가 되잡음', !!P(f, ['e4d6', 'a6d6', 'd5d6', 'c8d6', 'd2d6']), true);
+  // s15, s16: 비키며 장군
+  f = P(S.s15.fen, ['e4g7']); eq('s15 장군', !!J.info(f).check, true); eq('s15 병이 상을 못 잡음', legal(f, 'h7g7'), false); eq('s15 병이 노리는 칸', att(f, 'g7', 'han'), 'h7'); for (const r of J.info(f).legal) eq('s15 ' + r + ' 뒤 차 잡기', legal(J.push(f, r), 'g7i10'), true); eq('s15 포가 옮겨 막음', J.grid(S.s15.fen).b8, 'c');
+  f = P(S.s16.fen, ['e4c5']); eq('s16 장군', !!J.info(f).check, true); eq('s16 마 안전', att(f, 'c5', 'han'), ''); for (const r of J.info(f).legal) eq('s16 ' + r + ' 뒤 차 잡기', legal(J.push(f, r), r === 'a6e6' ? 'c5e6' : 'c5a6'), true); eq('s16 잡은 뒤 안전', att(P(f, ['e9d10', 'c5a6']), 'a6', 'han'), '');
+  // s17: 멱 막기
+  f = S.s17.fen; eq('s17 마가 차를 노림', att(f, 'g3', 'han').includes('f5'), true); eq('s17 마가 포를 노림', att(f, 'e3', 'han').includes('f5'), true); let g17 = P(f, ['g4f4']); eq('s17 막은 뒤 차', att(g17, 'g3', 'han').includes('f5'), false); eq('s17 막은 뒤 포', att(g17, 'e3', 'han').includes('f5'), false);
+  g17 = P(g17, ['d7f4']); eq('s17 상이 서도 막힘', att(g17, 'g3', 'han').includes('f5') || att(g17, 'e3', 'han').includes('f5'), false); eq('s17 차가 상을 노림', att(P(g17, ['g3f3']), 'f4', 'cho').includes('f3'), true); eq('s17 사가 되잡음', !!P(f, ['g3h3', 'f5e3', 'e2e3']), true);
+  // s18: 포가 돌아와 지킴
+  f = S.s18.fen; eq('s18 외통 노림', J.info(P(J.flip(f), ['g1f1'])).over, true); eq('s18 포가 차를 잡음', J.info(P(f, ['c8c1', 'g1f1'])).legal.join(','), 'c1f1'); eq('s18 사가 되잡음', J.info(P(f, ['f3f2', 'g1f1'])).legal.join(','), 'f2f1');
+  // s19: 마의 갈 곳
+  f = S.s19.fen; eq('s19 마의 칸', J.info(f).legal.filter((m) => m.startsWith('i6')).join(','), 'i6h4'); eq('s19 병이 마를 노림', att(f, 'i6', 'han'), 'h6'); eq('s19 위쪽 멱', J.grid(f).i7, 'n'); eq('s19 옆쪽 멱', J.grid(f).h6, 'p'); eq('s19 물러난 자리 안전', att(P(f, ['i6h4']), 'h4', 'han'), '');
+  // s20, s21: 장군 양걸이
+  f = P(S.s20.fen, ['c8c10']); eq('s20 장군', !!J.info(f).check, true); eq('s20 궁이 차를 못 잡음', legal(f, 'd10c10'), false); eq('s20 차 안전', att(f, 'c10', 'han'), ''); for (const r of J.info(f).legal) { eq('s20 ' + r + ' 뒤 포 잡기', legal(J.push(f, r), 'c10b10'), true); eq('s20 ' + r + ' 뒤 지킴 없음', att(P(f, [r, 'c10b10']), 'b10', 'han'), ''); } eq('s20 사를 지키는 기물', att(P(S.s20.fen, ['c8d8']), 'd8', 'han').includes('e8'), true);
+  f = P(S.s21.fen, ['i4g7']); eq('s21 장군', !!J.info(f).check, true); eq('s21 상 안전', att(f, 'g7', 'han'), ''); for (const r of J.info(f).legal) eq('s21 ' + r + ' 뒤 차 잡기', legal(J.push(f, r), 'g7i10'), true);
   console.log(bad ? `해설 장면 ${bad}곳이 판과 달라요` : `해설 장면 ${ctx.SCENES.length}개 이상 없음`);
 });
