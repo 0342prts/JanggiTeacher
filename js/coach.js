@@ -270,7 +270,7 @@ const Coach = {
     const x = await Eng.search({ fen: f2, depth: 10, movetime: 900, tag }), L = x && x.lines[0]; if (!L || !L.pv.length || J.isPass(L.pv[0])) return null;
     const m0 = L.pv[0], g2 = J.grid(f2), by = this.n(g2[J.split(m0)[0]]), c0 = g2[J.split(m0)[1]], ar = { from: J.split(m0)[0], to: J.split(m0)[1], k: 'good' }, bad = { from: fc.from, to: fc.to, k: 'bad' };
     if (L.mate > 0 && L.mate <= 3) return { t: `${head}, 내가 ${L.mate === 1 ? '바로' : L.mate + '수 만에'} 외통을 낼 수 있어요. 그래서 상대는 잡지 못해요.`, arrows: [bad, ar] };
-    const st = this.settle(after, [cap].concat(L.pv), me); if (!st) return null;
+    const st = this.settle(after, [cap].concat(L.pv), me); if (!st || st.net < 0) return null; // 손해로 보이는 셈은 수순이 덜 끝났을 수 있어 말하지 않는다
     const what = c0 ? `내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 잡아요` : J.info(J.push(f2, m0) || f2).check ? `내 ${J.jo(by, '이/가')} 장군을 불러요` : null; if (!what) return null;
     const sum = `그 뒤 수순을 끝까지 따라가면 나는 ${J.jo(this.names(st.lost), '을/를')} 내주고 ${st.won.length ? J.jo(this.names(st.won), '을/를') + ' 얻어요' : '얻는 것이 없어요'}`;
     return { t: `${head}, ${what}. ${sum}(${st.net > 0 ? '+' : ''}${st.net}점). ` + (st.net > 0 ? '잡는 쪽이 손해라서 상대는 쉽게 잡지 못해요. 걸린 기물을 그대로 둘 수 있는 까닭이에요.' : st.net === 0 ? '서로 같은 값을 주고받으니 급히 피하지 않아도 돼요.' : '셈으로는 손해예요. 그래도 AI는 다른 수들이 이보다 더 나쁘다고 봤어요. ‘다른 후보와 견주기’에서 확인해 보세요.'), arrows: [bad, ar] };

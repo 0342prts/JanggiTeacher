@@ -165,7 +165,7 @@ Object.assign(App, {
         const rx = reply && !J.isPass(reply) ? Coach.whyX(afterMy, reply, mine.pv.slice(1), 'opp') : null, mS = mine ? Coach.settle(cur, mine.pv, 'cho') : null, bS = Coach.settle(cur, best.pv, 'cho'), tl = (r) => (r.won.length || r.lost.length ? `${r.lost.length ? J.jo(Coach.names(r.lost), '을/를') + ' 내주고 ' : ''}${r.won.length ? J.jo(Coach.names(r.won), '을/를') + ' 얻어요' : '얻는 것이 없어요'}` : '주고받는 기물이 없어요');
         if (grade === 2) { snd('ok'); S.say('AI만큼 좋은 수예요.', true); S.note('gain', 'AI는 다른 수를 골랐지만 두 수의 값은 거의 같아요. 좋은 수가 여럿 있는 장면이에요.'); const mx = Coach.whyX(cur, my, mine && mine.pv); if (mx.solid) S.more(`내 수가 한 일: ${mx.text}`); }
         else if (grade === 1) { S.say('둘 만한 수예요. AI는 조금 더 나은 수를 봤어요.', true); S.note('info', `두 수는 ${gap}.`); }
-        else { snd('no'); kinds.push(why && /지키는 기물이 없어요/.test(why) ? 'free' : why && /되잡/.test(why) ? 'trade' : why ? 'threat' : 'plan'); S.say('AI의 생각은 달라요.', true); S.note('info', (why ? why + ' ' : '') + `AI의 수와는 ${gap}.`); }
+        else { snd('no'); kinds.push(why && /지키는 기물이 없어요/.test(why) ? 'free' : why && /되잡/.test(why) ? 'trade' : why ? 'threat' : mS && bS && bS.net > mS.net ? 'trade' : 'plan'); S.say('AI의 생각은 달라요.', true); S.note('info', (why ? why + ' ' : '') + `AI의 수와는 ${gap}.`); }
         if (grade < 2) {
           if (order === 'ai' && !why) S.more('순서의 차이예요. AI도 내가 둔 수를 곧 두지만, 다른 수를 먼저 둬요. 먼저 둔 수가 무엇을 해 두는지 보세요.');
           else if (order === 'me' && !why) S.more(loss < 100 ? '순서만 다른 수예요. AI의 예상으로는 내 수를 둔 다음에 AI의 수를 이어서 두게 돼요.' : '내 수를 둔 뒤에도 AI의 수를 둘 수는 있어요. 하지만 그 사이에 상대가 한 수를 벌어요. 아래 수순에서 상대가 그 한 수로 무엇을 하는지 보세요.');
@@ -187,8 +187,8 @@ Object.assign(App, {
     const n = res.filter((x) => x >= 0).length, s2 = res.filter((x) => x === 2).length, s1 = res.filter((x) => x >= 1).length, rate = Store.aiRate(); if (n) Store.mark('ai'); Store.save();
     S.progress(N, N); S.moveFn = null; S.board.set({ arrows: [], moves: [] }); S.title('AI 수 맞히기'); S.say(n ? `${n}수 가운데 ${s2}수를 AI와 같은 수준으로 뒀어요.` : '이 대국은 끝났어요.');
     S.note('info', (n && s1 > s2 ? `둘 만한 수까지 합치면 ${s1}수예요.` : '') + (missN ? ` 생각이 크게 달랐던 ${missN}장면은 내일 복습에 다시 나와요.` : '') + (rate == null ? '' : ` 최근 AI 일치율은 ${rate}%예요. 맞히는 것보다, 다른 수가 나왔을 때 그 이유를 한 가지씩 알아 가는 것이 목표예요.`) + (G.over ? ' 이 대국은 끝까지 봤어요. 다음에는 새 대국으로 시작해요.' : ''));
-    { const c = (k) => kinds.filter((x) => x === k).length, parts = [c('free') && `지키는 기물이 없는 내 기물을 내준 수 ${c('free')}번`, c('trade') && `되잡히는 셈을 놓친 수 ${c('trade')}번`, c('threat') && `상대의 다음 노림을 놓친 수 ${c('threat')}번`, c('plan') && `기물을 잃지는 않지만 자리가 처진 수 ${c('plan')}번`].filter(Boolean);
-      if (parts.length) S.more(`이번에 AI와 크게 갈린 수: ${parts.join(', ')}. ` + (c('free') + c('trade') >= c('threat') + c('plan') ? '다음에는 수를 두기 전에 ‘옮긴 자리에서 잡히지 않나, 잡히면 되잡을 수 있나’부터 확인해 보세요.' : c('threat') >= c('plan') ? '다음에는 수를 두기 전에 ‘내가 이 수를 두면 상대는 무엇을 노릴까’를 한 번 물어보세요.' : '기물을 잃는 실수는 적었어요. 다음에는 ‘다른 후보와 견주기’에서 내 수와 AI 수의 수순을 끝까지 넘겨 보며 자리의 차이를 익혀 보세요.')); }
+    { const c = (k) => kinds.filter((x) => x === k).length, parts = [c('free') && `지키는 기물이 없는 내 기물을 내준 수 ${c('free')}번`, c('trade') && `주고받는 셈에서 손해 본 수 ${c('trade')}번`, c('threat') && `상대의 다음 노림을 놓친 수 ${c('threat')}번`, c('plan') && `기물을 잃지는 않지만 자리가 처진 수 ${c('plan')}번`].filter(Boolean);
+      if (parts.length) S.more(`이번에 AI와 크게 갈린 수: ${parts.join(', ')}. ` + (c('free') + c('trade') >= c('threat') + c('plan') ? '다음에는 수를 두기 전에 ‘옮긴 자리에서 잡히지 않나, 잡히면 되잡을 수 있나’부터 확인해 보세요.' : c('threat') >= c('plan') ? '다음에는 수를 두기 전에 ‘내가 이 수를 두면 상대는 무엇을 노릴까’를 한 번 물어보세요.' : (c('free') + c('trade') + c('threat') ? '' : '기물을 잃는 실수는 없었어요. ') + '다음에는 ‘다른 후보와 견주기’에서 내 수와 AI 수의 수순을 끝까지 넘겨 보며 자리의 차이를 익혀 보세요.')); }
     S.act(btn('마치기', () => this.go('home'), 'quiet'), btn(G.over ? '새 대국으로 10수' : '이어서 10수 더', () => { this.tok++; this.ai(); }, 'pri'));
   },
   settings() {
