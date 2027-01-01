@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연구실 · 장기 공부방</title>
+<link rel="icon" href="pieces/blue_king.svg">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="lab/style.css">
+<link rel="stylesheet" href="lab/theme.css">
+<script src="js/isolate.js"></script>
+</head>
+<body class="lab">
+<header>
+  <a class="logo" href="index.html#home">장기 공부방</a>
+  <nav aria-label="주 메뉴">
+    <a href="index.html#home">오늘</a><a href="index.html#learn">수업</a><a href="index.html#train">문제</a><a href="index.html#play">대국</a><a href="lab.html" class="on" aria-current="page">연구실</a>
+  </nav>
+  <button id="btnSettings" class="gear plainbtn">엔진 설정</button>
+</header>
+
+<main class="layout">
+  <section class="boardcol">
+    <div class="boardwrap">
+      <div class="evalbar" id="evalbar" title="평가 막대"><div class="evalfill" id="evalfill"></div><div class="evaltext" id="evaltext">0.0</div></div>
+      <svg id="board" viewBox="0 0 560 620" role="img" aria-label="장기판"></svg>
+    </div>
+    <div id="pvBar" class="pvbar" hidden>
+      <div class="pvtop"><b id="pvTitle"></b><span class="sep"></span>
+        <button id="pvFirst" class="small" title="처음">⏮</button><button id="pvPrev" class="small" title="이전 (←)">◀</button><span id="pvIdx" class="muted"></span><button id="pvNext" class="small" title="다음 (→)">▶</button><button id="pvClose" class="small" title="닫기 (Esc)">닫기 ✕</button></div>
+      <div id="pvMoves" class="pvmoves"></div>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+  </section>
+
+  <section class="sidecol">
+    <div class="labtop">
+      <div class="statusline"><span id="turnBadge" class="badge">초 차례</span><span id="statusText"></span></div>
+      <button id="btnNew">새 판</button>
+      <details class="menu"><summary class="labbtn">기보 파일</summary><div class="pop down">
+        <button id="btnSave">저장</button><button id="btnLoad">불러오기</button><button id="btnCopy">글로 복사</button><input type="file" id="fileLoad" accept=".json,.txt" hidden>
+      </div></details>
+    </div>
+    <div class="navrow">
+      <button id="navFirst" title="처음 (Home)">⏮</button><button id="navPrev" title="이전 (←)">◀</button><button id="navNext" title="다음 (→)">▶</button><button id="navLast" title="마지막 (End)">⏭</button>
+      <span class="sep"></span><button id="btnTakeback" title="이 수 지우기">무르기</button>
+      <details class="menu"><summary class="labbtn">더보기</summary><div class="pop down"><button id="btnAiMove">AI가 이 수 두기</button><button id="btnPass">한수쉼</button><button id="btnFlip">판 뒤집기</button></div></details>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="rec" aria-selected="true">추천수</button><button role="tab" data-tab="moves">기보</button><button role="tab" data-tab="review">복기</button><button role="tab" data-tab="opp">상대</button>
+    </div>
+
+    <div class="pane" data-pane="rec">
+      <div class="reccard">
+        <div class="cardhead"><span class="muted" id="recDepth"></span><span id="engineState" class="muted">엔진 준비 중…</span></div>
+        <div id="recList" class="reclist"></div>
+        <div id="pickBox" class="pickbox" hidden><div class="muted">상대 응수를 고르세요. 후보를 누르거나 판에서 직접 두세요.</div><div id="pickList" class="picklist"></div></div>
+        <div class="ctrlrow"><button id="btnHint" class="accent">힌트</button><button id="btnWhyLast" title="지금 판의 마지막 수를 왜 두었는지 설명">방금 둔 수 왜?</button><button id="btnWhyBest" title="AI 1순위 추천수를 왜 두는지 설명">추천수 왜?</button><label class="chk"><input type="checkbox" id="chkShowRec"> 항상 보기</label></div>
+      </div>
+      <div class="excard" id="exCard" hidden>
+        <div class="cardhead"><h3 id="exTitle">왜?</h3><button id="exClose" class="small">닫기</button></div>
+        <div id="exBody"></div>
+        <div class="exbtns"><button id="exCompare" class="small">내가 생각한 수와 비교</button><button id="exClaude" class="small">Claude에게 해설 요청 (복사)</button></div>
+      </div>
+      <div class="foots"><div class="bookline" id="bookLine"></div><div class="scoreline" id="scoreLine"></div></div>
+    </div>
+
+    <div class="pane" data-pane="moves" hidden>
+      <div class="cardhead"><button id="btnPromote" class="small" hidden>이 변화를 본선으로</button><span class="legend"><i class="g best"></i>최선 <i class="g good"></i>좋음 <i class="g inacc"></i>아쉬움 <i class="g mist"></i>실수 <i class="g blun"></i>큰 실수</span></div>
+      <div id="moveList" class="movelist"></div>
+      <textarea id="comment" placeholder="이 수에 대한 메모 (기보와 함께 저장됩니다)"></textarea>
+    </div>
+
+    <div class="pane" data-pane="review" hidden>
+      <div class="cardhead"><span class="muted">그래프를 누르면 그 수로 가요</span><button id="btnReview" class="small">대국 전체 분석</button></div>
+      <svg id="graph" viewBox="0 0 400 120" preserveAspectRatio="none"></svg>
+      <div id="reviewSummary" class="muted">대국을 두면 내 수의 점수가 여기에 모입니다.</div>
+      <div id="quizBox"></div>
+    </div>
+
+    <div class="pane" data-pane="opp" hidden>
+      <div class="muted" id="oppLabel"></div>
+      <div class="opprow col"><label><input type="radio" name="oppMode" value="ai" checked> AI가 둠</label><label><input type="radio" name="oppMode" value="choose"> AI 후보를 보고 내가 고름</label><label><input type="radio" name="oppMode" value="human"> 양쪽 모두 내가 둠 (기보 입력용)</label></div>
+      <div class="opprow col" id="aiOpts">
+        <label>AI 세기 <input type="range" id="aiLevel" min="1" max="8" value="8"> <b id="aiLevelTxt">8</b></label>
+        <label>다양하게 두기 <select id="aiVariety"><option value="0">항상 최선수</option><option value="10" selected>조금 (10점 이내)</option><option value="25">보통 (25점 이내)</option><option value="50">많이 (50점 이내)</option></select></label>
+      </div>
+    </div>
+    <footer class="foot" id="foot"></footer>
+  </section>
+</main>
+
+<!-- 새 대국 / 포진 정하기 -->
+<div class="modal" id="setupModal" hidden>
+  <div class="modalbox wide">
+    <h2>새 연구판</h2>
+    <div class="setrow">
+      <div class="setlabel">나는</div>
+      <div class="seg" id="segSide">
+        <button data-v="cho" class="on cho">초 (파랑 · 먼저 둠)</button>
+        <button data-v="han" class="han">한 (빨강 · 덤 1.5)</button>
+      </div>
+    </div>
+    <div class="setgrid">
+      <div>
+        <div class="setlabel"><span class="dot red"></span>한 상차림 <span class="muted" id="hanWho"></span></div>
+        <div class="cards" id="hanCards"></div>
+      </div>
+      <div>
+        <div class="setlabel"><span class="dot blue"></span>초 상차림 <span class="muted" id="choWho"></span></div>
+        <div class="cards" id="choCards"></div>
+      </div>
+    </div>
+    <details class="adv quickbox"><summary>빠르게 맞추기</summary><div class="quick">
+      <button id="qMat">맞상으로 맞추기</button>
+      <button id="qEot">엇상으로 맞추기</button>
+      <button id="qAi">AI 추천 상차림</button>
+      <label class="chk"><input type="checkbox" id="chkAutoMat" checked> 상대가 귀마면 내 귀마를 맞상으로 자동 맞춤</label>
+    </div></details>
+    <div class="preview">
+      <div class="previewboard">
+        <svg id="setupPreview" viewBox="0 0 540 600"></svg>
+        <div class="muted previewcap">실제 판 — 내 쪽에서 본 모양</div>
+      </div>
+      <div class="previewinfo">
+        <div id="pairName" class="pairname"></div>
+        <div id="pairEval" class="muted"></div>
+        <div id="pairBook" class="muted"></div>
+        <div class="setlabel" style="margin-top:14px">상대 응수 방식</div>
+        <div class="opprow col">
+          <label><input type="radio" name="oppModeSetup" value="ai" checked> AI가 둠</label>
+          <label><input type="radio" name="oppModeSetup" value="choose"> AI 후보를 보고 내가 골라 둠</label>
+          <label><input type="radio" name="oppModeSetup" value="human"> 상대 수도 내가 직접 입력 (실전 기보 입력용)</label>
+        </div>
+        <details class="adv"><summary>고급: FEN으로 시작</summary>
+          <input id="fenInput" placeholder="FEN을 붙여넣으면 위 상차림 대신 이 국면에서 시작">
+        </details>
+      </div>
+    </div>
+    <div class="modalbtns">
+      <button id="setupCancel">취소</button>
+      <button id="setupStart" class="primary">이 포진으로 시작</button>
+    </div>
+  </div>
+</div>
+
+<!-- 설정 -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modalbox">
+    <h2>설정</h2>
+    <div class="formgrid">
+      <label>분석 깊이 <input type="number" id="setDepth" min="8" max="30" value="16"></label>
+      <label>추천수 개수 <input type="number" id="setMultipv" min="1" max="5" value="3"></label>
+      <label>엔진 스레드 <input type="number" id="setThreads" min="1" max="64" value="4"></label>
+      <label>해시(MB) <input type="number" id="setHash" min="16" max="1024" value="256"></label>
+      <label class="chk"><input type="checkbox" id="setAutoAnalyze" checked> 수마다 자동 분석·채점</label>
+      <label class="chk"><input type="checkbox" id="setArrows" checked> 추천수를 판에 화살표로 표시</label>
+    </div>
+    <p class="muted">스레드·해시를 바꾸면 엔진을 다시 시작합니다. 깊이가 클수록 정확하지만 느립니다.</p>
+    <div class="modalbtns">
+      <button id="settingsClose" class="primary">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading" id="loading">
+  <div class="loadbox">
+    <div class="spinner"></div>
+    <div id="loadText">엔진과 장기 신경망(NNUE)을 불러오는 중…</div>
+  </div>
+</div>
+
+<script>var Module = { locateFile: function (f) { return 'lib/' + f; }, onRuntimeInitialized: function () { window.__ffishReady = true; } };</script>
+<script src="lib/ffish.js"></script>
+<script src="engine/stockfish.js"></script>
+<script src="lab/app.js"></script>
+<script src="lab/explain.js"></script>
+<script src="lab/layout.js"></script>
+</body>
+</html>
