@@ -132,7 +132,7 @@ const Coach = {
         else add(4, `${J.jo(n, '이/가')} 포의 다리가 되어 포가 넘어 다닐 길이 생겨요`, s, nw.find((x) => this.between(s, x, b)));
       } else if (k === 'r' && nw.some((x) => this.between(s, x, a) || x === a)) {
         if (tg) add(7, `${J.jo(n, '이/가')} 비켜서 차의 길이 열려요. 차가 상대 ${N(tg)}까지 겨눠요`, s, tg);
-        else if (nw.length >= 3) add(6, `차의 길이 열려요. 차가 갈 수 있는 칸이 ${J.reach(g, s).length}칸에서 ${J.reach(h, s).length}칸으로 늘어요`, s, nw[nw.length - 1]);
+        else if (nw.length >= 3 && J.reach(h, s).length > J.reach(g, s).length) add(6, `차의 길이 열려요. 차가 갈 수 있는 칸이 ${J.reach(g, s).length}칸에서 ${J.reach(h, s).length}칸으로 늘어요`, s, nw[nw.length - 1]);
       } else if ((k === 'n' || k === 'b') && Math.abs(J.F(s) - J.F(a)) + Math.abs(J.R(s) - J.R(a)) <= 2 && !J.reach(g, s).length) add(5, `막혀 있던 ${N(s)}의 길이 풀려요`, s, nw[0]);
       else if (k === 'c' && tg) add(6, `${J.jo(n, '이/가')} 비켜서 포가 상대 ${J.jo(N(tg), '을/를')} 겨눠요`, s, tg);
     }

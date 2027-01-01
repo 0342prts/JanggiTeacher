@@ -109,7 +109,7 @@ Object.assign(App, {
         if (stop || skipped >= 10) { A0 = await Eng.search({ fen, depth: 12, movetime: 2500, multipv: 4, tag: 'ai' }); if (!live()) return; if (!A0 || !A0.lines.length) break;
           const L = A0.lines, t0 = L[0], lastTo = G.moves.length ? J.split(G.moves[G.moves.length - 1])[1] : null, capT0 = !J.isPass(t0.move) && J.grid(fen)[J.split(t0.move)[1]], retake = capT0 && J.split(t0.move)[1] === lastTo;
           const near = L.filter((l) => t0.s - l.s <= 30).length, easy = retake || (capT0 && L.length >= 2 && t0.s - L[1].s >= 300) || J.info(fen).legal.length <= 3;
-          sharp = !easy && L.length >= 3 && near <= 2 && t0.s - L[2].s >= 40 ? near : 0; cm = pickNew(fen, A0.lines);
+          sharp = !easy && L.length >= 3 && near <= 2 && t0.s - L[2].s >= 40 ? (near === 1 && t0.s - L[1].s >= 100 ? 3 : near) : 0; cm = pickNew(fen, A0.lines);
           if (sharp || skipped >= 10 || !cm) break; }
         if (!cm) break;
         S.title('AI 수 맞히기'); S.say(`좋은 수가 여럿이거나 답이 뻔한 장면은 빠르게 넘겨요. 판의 흐름만 눈으로 따라오세요… (${skipped + 1})`, true); S.note(); S.act();
@@ -123,8 +123,8 @@ Object.assign(App, {
       const cnt = (f) => { const c = {}; Object.values(J.grid(f)).forEach((p) => { if (p) c[p] = (c[p] || 0) + 1; }); return c; }, c0 = cnt(mark.fen), c1 = cnt(fen), gone = { cho: [], han: [] };
       for (const p in c0) for (let k = 0; k < c0[p] - (c1[p] || 0); k++) gone[J.sideOf(p)].push(p);
       const past = G.moves.slice(mark.n), capT = (gone.han.length ? `초가 ${J.jo(Coach.names(gone.han), '을/를')} 잡았어요. ` : '') + (gone.cho.length ? `한이 ${J.jo(Coach.names(gone.cho), '을/를')} 잡았어요. ` : '');
-      const lead = sharp === 1 ? '여기는 AI가 한 수를 다른 수보다 뚜렷이 높게 본 장면이에요. ' : sharp === 2 ? '여기는 AI가 좋게 본 수가 둘뿐인 장면이에요. 나머지는 뚜렷이 처져요. ' : '';
-      if (skipped) oppNote = `묻지 않고 ${skMoves.length}수를 넘겼어요. ${capT ? '지난 장면 뒤로 ' + capT : '그사이 잡힌 기물은 없어요. '}` + lead + oppNote; else if (i > 0) oppNote = (capT && past.length ? '방금 ' + capT : '') + lead + oppNote;
+      const lead = sharp === 3 ? '여기는 AI가 한 수를 다른 수보다 뚜렷이 높게 본 장면이에요. ' : sharp === 1 ? '여기는 AI가 한 수를 가장 높게 본 장면이에요. 차이가 아주 크지는 않아요. ' : sharp === 2 ? '여기는 AI가 좋게 본 수가 둘뿐인 장면이에요. 나머지는 뚜렷이 처져요. ' : '';
+      if (skipped) oppNote = `묻지 않고 ${past.length}수를 넘겼어요. ${capT ? '지난 장면 뒤로 ' + capT : '그사이 잡힌 기물은 없어요. '}` + lead + oppNote; else if (i > 0) oppNote = (capT && past.length ? '방금 ' + capT : '') + lead + oppNote;
       const cur = fen, legal = J.info(cur).legal.filter((m) => !J.isPass(m)), pa = A0 ? Promise.resolve(A0) : Eng.search({ fen: cur, depth: 12, movetime: 2500, multipv: 4, tag: 'ai' });
       S.progress(i, N); S.title(`AI 수 맞히기 · 초의 ${Math.floor(G.moves.length / 2) + 1}번째 수`);
       S.say(i === 0 ? '센 AI 둘이 두는 대국이에요. 내가 초(아래쪽)의 AI라면 어디에 둘까요? 생각한 수를 직접 둬 보세요.' : '초의 AI라면 여기서 어디에 둘까요?'); if (oppNote) S.note('info', oppNote);
@@ -154,7 +154,7 @@ Object.assign(App, {
           if (linked && X.solid) S.more(`다음 걸음과 이어진 구상이에요. 상대가 예상대로 받으면 이어서: ${XA.text}`);
           // 내가 한 수 쉰다면 상대가 하려던 일 (엔진이 본 상대의 가장 좋은 수)
           { const f0 = J.flip(cur), z = f0 ? await Eng.search({ fen: f0, depth: 10, movetime: 600, tag: 'ai' }) : null, zl = z && z.lines[0]; if (!live() || res.length !== i + 1 || !done.isConnected) return;
-            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text) && /잡아요|잡으려는|노려|노리게|장군|외통/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); const fb2 = J.push(cur, best.move); if (fb2 && !J.info(fb2).over && J.info(fb2).legal.includes(zl.move)) { const a1 = await Eng.search({ fen: fb2, depth: 10, movetime: 600, tag: 'ai' }), b1 = await Eng.search({ fen: fb2, depth: 10, movetime: 600, moves: [zl.move], tag: 'ai' }); if (!live() || res.length !== i + 1 || !done.isConnected) return; if (a1 && b1 && a1.lines[0] && b1.lines[0] && a1.lines[0].s - b1.lines[0].s >= 60) S.more('AI의 수를 두고 나면 상대의 이 수는 통하지 않아요. 이 노림을 미리 막는 것이 AI의 수가 하는 큰 일이에요.'); } } } }
+            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text) && /잡아요|잡으려는|노려|노리게|장군|외통/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); const fb2 = J.push(cur, best.move); if (fb2 && !J.info(fb2).over && J.info(fb2).legal.includes(zl.move)) { const a1 = await Eng.search({ fen: fb2, depth: 10, movetime: 600, tag: 'ai' }), b1 = await Eng.search({ fen: fb2, depth: 10, movetime: 600, moves: [zl.move], tag: 'ai' }); if (!live() || res.length !== i + 1 || !done.isConnected) return; const tg = J.grid(cur)[J.split(zl.move)[1]], stx = Coach.settle(cur, best.pv, 'cho'); if (a1 && b1 && a1.lines[0] && b1.lines[0] && a1.lines[0].s - b1.lines[0].s >= 60 && stx && !(tg && stx.lost.includes(tg)) && stx.net >= 0) S.more('AI의 수를 두고 나면 상대의 이 수는 통하지 않아요. 이 노림을 막는 것이 AI의 수가 하는 일 가운데 하나예요.'); } } } }
           if (!X.solid && !extra.length && !dp.length && !linked) { const f1 = best.pv[2] && J.push(J.push(cur, best.move), best.pv[1]), X2 = f1 && !J.isPass(best.pv[2]) ? Coach.whyX(f1, best.pv[2], best.pv.slice(2)) : null; S.more(X2 && X2.solid ? `당장의 노림보다 다음 수를 준비하는 자리 잡기예요. 상대가 예상대로 받으면 다음에 이렇게 이어져요: ${X2.text}` : '당장 드러나는 노림은 없는 자리 잡기예요. 왜 다른 수가 아니라 이 수인지는 ‘다른 후보와 견주기’에서 후보마다 상대의 응수와 함께 볼 수 있어요.'); }
         };
         if (same) { snd('ok'); S.say('AI와 같은 수를 뒀어요!', true); reveal('ok'); return; }
