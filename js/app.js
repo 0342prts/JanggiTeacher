@@ -106,14 +106,14 @@ Object.assign(App, {
           S.act(nx); nx.focus({ preventScroll: true }); };
         /* 틀린 수: 상대가 어떻게 받는지 판에서 보여 주고 다시 두게 한다 */
         const refute = async (m, w, t, line) => { S.moveFn = null; S.act(); let f = s.fen; for (let i = 0; i < line.length; i++) { if (i) await wait(750); if (!live()) return; const x = line[i], mv = Object.assign(arr([x])[0], { k: i % 2 ? 'bad' : 'good' }); f = J.push(f, x); snd('move'); S.board.set({ fen: f, last: x, marks: [], arrows: i ? [mv] : [], moves: [] }, x); }
-          S.note(w, t); if (J.info(f).over && line.length > 1) S.more('외통이에요.'); const b = btn('다시 두기', () => { S.moveFn = onMove; ask(); }, 'pri'); S.act(tries >= 2 && btn('정답 보기', () => go(null), 'quiet'), b); b.focus({ preventScroll: true }); };
+          S.note(w, t); if (J.info(f).over && line.length > 1 && !/외통/.test(t)) S.more('외통이에요.'); const b = btn('다시 두기', () => { S.moveFn = onMove; ask(); }, 'pri'); S.act(tries >= 2 && btn('정답 보기', () => go(null), 'quiet'), b); b.focus({ preventScroll: true }); };
         const onMove = async (m) => {
           if (m === s.best) { S.moveFn = null; if (!tries && !hint) clean++; D.scn[s.id] = { ok: !tries && !hint && !shown, d: Store.today() }; Store.save(); snd('ok'); return walk(0, s.fen); }
           tries++; snd('no'); const w = s.wrong[m]; if (w) return refute(m, 'no', w.t, w.line || [m]);
           S.moveFn = null; S.act(); S.board.set({ fen: J.push(s.fen, m), last: m, marks: [], arrows: [], moves: [] }, m); S.note('no', 'AI가 고른 수와 달라요. 이 수에 상대가 어떻게 받는지 보고 있어요…');
           let t = 'AI가 이 장면에서 가장 높게 본 수는 따로 있어요.', line = [m];
           if (Eng.ready) { const [A, B] = await Promise.all([Eng.search({ fen: s.fen, depth: 12, movetime: 1500, moves: [s.best], tag: 'scn' }), Eng.search({ fen: s.fen, depth: 12, movetime: 1500, moves: [m], tag: 'scn' })]); if (!live()) return; const a = A && A.lines[0], b = B && B.lines[0];
-            if (a && b) { const gap = a.s - b.s, mate = b.mate != null && b.mate < 0; t = mate ? '이 수를 두면 상대에게 외통으로 가는 길이 생겨요.' : gap >= 500 ? 'AI는 이 수를 가장 좋은 수보다 10점 넘게 낮게 봐요.' : gap >= 50 ? `AI는 이 수를 가장 좋은 수보다 ${pts(gap)} 낮게 봐요.` : '나쁜 수는 아니에요. 다만 AI가 가장 높게 본 수는 따로 있어요.'; if (b.pv && b.pv[1] && (mate || gap >= 100)) { line = [m, b.pv[1]]; const pz = Coach.punish(s.fen, m, b.pv[1], b.pv.slice(1)); t += pz ? ' ' + pz : ' 화살표는 AI가 예상한 상대의 응수예요.'; } } }
+            if (a && b) { const gap = a.s - b.s, mate = b.mate != null && b.mate < 0; t = mate ? '이 수를 두면 상대에게 외통으로 가는 길이 생겨요.' : gap >= 500 ? 'AI는 이 수를 가장 좋은 수보다 10점 넘게 낮게 봐요.' : gap >= 50 ? `AI는 이 수를 가장 좋은 수보다 ${pts(gap)} 낮게 봐요.` : '나쁜 수는 아니에요. 다만 AI가 가장 높게 본 수는 따로 있어요.'; if (b.pv && b.pv[1] && (mate || gap >= 100)) { line = [m, b.pv[1]]; t += ' 화살표는 AI가 예상한 상대의 응수예요.'; } } }
           refute(m, 'no', t + ' 다른 수를 찾아보세요.', line);
         };
         go = () => { shown = true; tries = 9; D.scn[s.id] = { ok: false, d: Store.today() }; Store.save(); S.moveFn = null; S.say(s.ask, true); walk(0, s.fen); };

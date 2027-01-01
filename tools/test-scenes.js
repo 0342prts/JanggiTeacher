@@ -34,5 +34,12 @@ require('./ff-node')().then((J) => {
   // s9: 졸이 마를 노리고 멱을 막음, 마가 달아나면 병을 잡으며 장군
   f = S.s9.fen; eq('s9 마가 병을 지킴', att(f, 'f7', 'han').includes('d6'), true); const g9 = P(f, ['e5e6']); eq('s9 졸이 마를 노림', att(g9, 'd6', 'cho').includes('e6'), true); eq('s9 병 지킴 풀림', att(g9, 'f7', 'han'), '');
   for (const r of J.info(g9).legal.filter((m) => m.startsWith('d6'))) { const h = P(g9, [r, 'g5f7']); eq('s9 ' + r + ' 뒤 병 잡으며 장군', !!(h && J.info(h).check), true); }
+  // 12차 뒤 추가한 문장
+  f = S.s3.fen; eq('s3 병이 졸을 잡음', legal(P(f, ['h6g6']), 'g7g6'), true); eq('s3 되잡은 졸을 차가 잡음', att(P(f, ['h6g6', 'g7g6', 'g5g6']), 'g6', 'han').includes('g8'), true); eq('s3 g6으로 치워도 포길 끊김', att(P(f, ['h6g6']), 'h4', 'han'), '');
+  f = S.s6.fen; eq('s6 차가 졸을 잡음', legal(P(f, ['h4g4']), 'g5g4'), true); eq('s6 졸 잡은 차를 못 잡음', att(P(f, ['h4g4', 'g5g4']), 'g4', 'cho'), ''); eq('s6 다시 외통 노림', J.info(P(J.flip(P(f, ['h4g4', 'g5g4'])), ['g4g1'])).over, true);
+  eq('s6 f3 뒤 장군에 궁이 올라감', J.info(P(f, ['f2f3', 'g5g1'])).legal.join(','), 'f1f2'); eq('s6 e2f3 뒤 외통 아님', J.info(P(f, ['e2f3', 'g5g1'])).over, false); eq('s6 포의 표적', att(P(f, ['e3e1', 'g5g1']), 'g1', 'cho').includes('e1'), true);
+  f = S.s9.fen; eq('s9 가운데 졸이 마의 길목을 막음', legal(P(f, ['e5e6']), 'd6f5'), false); eq('s9 옆 졸이면 마가 달아남', legal(P(f, ['e5d5']), 'd6f5'), true); eq('s9 옆 졸도 마를 노림', att(P(f, ['e5d5']), 'd6', 'cho').includes('d5'), true);
+  f = S.s4.fen; eq('s4 올린 사가 포를 노림', att(P(f, ['f3f8', 'd10e9']), 'f8', 'han').includes('e9'), true); eq('s2 왼쪽에 다리 없음', J.grid(S.s2.fen).d7 || J.grid(S.s2.fen).c7 || J.grid(S.s2.fen).b7 || J.grid(S.s2.fen).a7 || '', '');
+  f = S.s1.fen; eq('s1 되잡은 차가 다시 외통 노림', J.info(P(J.flip(P(f, ['g4g5', 'g8g5'])), ['g5g1'])).over, true); eq('s1 포로 막을 수 있음', legal(P(f, ['g4g5', 'g8g5']), 'e3e1'), true);
   console.log(bad ? `해설 장면 ${bad}곳이 판과 달라요` : `해설 장면 ${ctx.SCENES.length}개 이상 없음`);
 });
