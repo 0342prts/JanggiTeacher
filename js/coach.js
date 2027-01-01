@@ -261,6 +261,20 @@ const Coach = {
     if (f0 && !/외통/.test(said || '')) { const x = await Eng.search({ fen: f0, depth: 9, movetime: 400, tag }), L = x && x.lines[0]; if (L && L.mate > 1 && L.mate <= 3) { const y = await Eng.search({ fen: nf, depth: 9, movetime: 400, tag }), K = y && y.lines[0]; if (K && !(K.mate > 0)) out.push({ t: `이 수를 두지 않았다면 상대가 ${L.mate}수 만에 외통을 노릴 수 있었어요. 그 길을 미리 막은 수예요.`, from: J.split(L.pv[0])[0], to: J.split(L.pv[0])[1], k: 'bad' }); } }
     return out;
   },
+  /* 내 수 뒤에도 걸려 있는 내 기물(옮긴 기물 말고)을 상대가 정말 잡으면 어떻게 되는지. 엔진 수순에서 교환이 끝난 것만 셈한다 */
+  async ifTaken(fen, uci, tag) {
+    if (J.isPass(uci) || !Eng.ready) return null; const me = J.stm(fen), op = J.other(me), after = J.push(fen, uci); if (!after || J.info(after).over) return null;
+    const h = J.grid(after), b = J.split(uci)[1], legal = J.info(after).legal, fc = this.freeCaptures(h, op).filter((c) => c.to !== b && legal.includes(c.from + c.to) && this.val(h[c.to]) >= 3)[0]; if (!fc) return null;
+    const cap = fc.from + fc.to, f2 = J.push(after, cap); if (!f2) return null; const an = this.n(h[fc.from]), vn = this.n(h[fc.to]), head = `걸려 있는 내 ${J.jo(vn, '을/를')} 상대가 ${J.jo(an, '으로/로')} 정말 잡으면`;
+    if (J.info(f2).over) return null;
+    const x = await Eng.search({ fen: f2, depth: 10, movetime: 900, tag }), L = x && x.lines[0]; if (!L || !L.pv.length || J.isPass(L.pv[0])) return null;
+    const m0 = L.pv[0], g2 = J.grid(f2), by = this.n(g2[J.split(m0)[0]]), c0 = g2[J.split(m0)[1]], ar = { from: J.split(m0)[0], to: J.split(m0)[1], k: 'good' }, bad = { from: fc.from, to: fc.to, k: 'bad' };
+    if (L.mate > 0 && L.mate <= 3) return { t: `${head}, 내가 ${L.mate === 1 ? '바로' : L.mate + '수 만에'} 외통을 낼 수 있어요. 그래서 상대는 잡지 못해요.`, arrows: [bad, ar] };
+    const st = this.settle(after, [cap].concat(L.pv), me); if (!st) return null;
+    const what = c0 ? `내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 잡아요` : J.info(J.push(f2, m0) || f2).check ? `내 ${J.jo(by, '이/가')} 장군을 불러요` : null; if (!what) return null;
+    const sum = `그 뒤 수순을 끝까지 따라가면 나는 ${J.jo(this.names(st.lost), '을/를')} 내주고 ${st.won.length ? J.jo(this.names(st.won), '을/를') + ' 얻어요' : '얻는 것이 없어요'}`;
+    return { t: `${head}, ${what}. ${sum}(${st.net > 0 ? '+' : ''}${st.net}점). ` + (st.net > 0 ? '잡는 쪽이 손해라서 상대는 쉽게 잡지 못해요. 걸린 기물을 그대로 둘 수 있는 까닭이에요.' : st.net === 0 ? '서로 같은 값을 주고받으니 급히 피하지 않아도 돼요.' : '셈으로는 손해예요. 그래도 AI는 다른 수들이 이보다 더 나쁘다고 봤어요. ‘다른 후보와 견주기’에서 확인해 보세요.'), arrows: [bad, ar] };
+  },
   /* 깊은 이유(엔진 사용): 옮긴 기물이 잡힐 것처럼 보일 때, 상대가 정말 잡으면 어떻게 되는지 */
   async deep(fen, uci, tag) {
     const out = []; if (J.isPass(uci) || !Eng.ready) return out; const g = J.grid(fen), [a, b] = J.split(uci), me = J.stm(fen), op = J.other(me), after = J.push(fen, uci); if (!after || J.info(after).over) return out;
@@ -274,7 +288,7 @@ const Coach = {
     // 상대가 잡은 바로 다음 내 수로 되잡는 것만 셈한다
     const m0 = L.pv[0], c0 = m0 && !J.isPass(m0) ? J.grid(f2)[J.split(m0)[1]] : null;
     if (c0) { const by = this.n(J.grid(f2)[J.split(m0)[0]]), tot = got + this.val(c0) - lost; if (tot > 0) out.push(`${head}, 내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 잡아요. ${got ? `먼저 얻은 ${got}점에 ${this.val(c0)}점을 더 얻고` : `${this.val(c0)}점을 얻고`} ${lost}점을 내주니 ${tot}점 이득이에요.`); else if (tot === 0) out.push(J.split(m0)[1] === b ? `${head}, 내 ${J.jo(by, '이/가')} 상대 ${J.jo(this.n(c0), '을/를')} 되잡아 같은 값끼리 맞바꾸게 돼요.` : `${head}, 나는 ${J.jo(by, '으로/로')} 다른 곳의 상대 ${J.jo(this.n(c0), '을/를')} 잡아 셈을 맞춰요.`); }
-    if (!out.length && !c0) { const st = this.settle(after, [r].concat(L.pv), me); if (st && (st.won.length || got)) { const net = st.net + got; out.push(`${head}, 이어지는 교환에서 ${st.won.length ? J.jo(this.names(st.won), '을/를') + ' 얻고 ' : ''}${J.jo(this.names(st.lost), '을/를')} 내줘요. ${got ? `처음 잡은 것까지 ` : ''}셈하면 ${net > 0 ? net + '점 이득' : net < 0 ? -net + '점 손해지만 AI는 자리의 이득이 더 크다고 봐요' : '같은 값'}${net < 0 ? '' : '이에요'}.`); } }
+    if (!out.length && !c0) { const st = this.settle(after, [r].concat(L.pv), me); if (st && (st.won.length || got)) { const net = st.net + got; out.push(`${head}, 이어지는 교환에서 ${st.won.length ? J.jo(this.names(st.won), '을/를') + ' 얻고 ' : ''}${J.jo(this.names(st.lost), '을/를')} 내줘요. ${got ? `처음 잡은 것까지 ` : ''}셈하면 ${net > 0 ? net + '점 이득' : net < 0 ? -net + '점 손해예요. 그래도 AI가 이 수를 고른 것은 다른 수들이 이보다 더 나쁘기 때문이에요. ‘다른 후보와 견주기’에서 확인해 보세요' : '같은 값'}${net < 0 ? '' : '이에요'}.`); } }
     else if (!out.length && got > lost) out.push(`${head} ${got}점을 얻고 ${lost}점을 내주는 셈이라 그래도 이득이에요.`);
     else if (!out.length && got && got === lost) out.push(`${head} ${got}점씩 맞바꾸게 돼요.`);
     return out;

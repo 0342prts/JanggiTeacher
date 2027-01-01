@@ -148,8 +148,9 @@ async function wrongReason(before, nf, m, mate) {
     return [take ? `장군 부른 기물이 상대 ${n}에게 잡혀요.` : run ? '궁이 이 칸으로 빠져나갈 수 있어요.' : `상대가 ${J.jo(n, '으로/로')} 막을 수 있어요.`, r];
   }
   let r = null; if (Eng.ready) { const x = await Eng.search({ fen: nf, depth: 9, movetime: 900, tag: 'why' }); r = x && x.lines[0]; }
-  if (r) { const t = Coach.punish(before, m, r.move, r.pv); if (t) return [t, r.move]; }
-  const fc = Coach.freeCaptures(g, op)[0]; if (fc && fc.net >= 2) return [Coach.punish(before, m, fc.from + fc.to) || '내 기물이 공짜로 잡혀요.', fc.from + fc.to];
+  const fc = Coach.freeCaptures(g, op)[0];
+  if (r) { const rc = J.isPass(r.move) ? null : g[J.split(r.move)[1]], big = fc && fc.net >= (rc ? Coach.val(rc) : 0) + 3, t = big ? null : Coach.punish(before, m, r.move, r.pv); if (t) return [t, r.move]; }
+  if (fc && fc.net >= 2) return [Coach.punish(before, m, fc.from + fc.to) || '내 기물이 공짜로 잡혀요.', fc.from + fc.to];
   return ['당장 잃는 것은 없지만, 이 장면에는 그보다 훨씬 좋은 수가 숨어 있어요.', null];
 }
 
