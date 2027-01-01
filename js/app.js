@@ -97,33 +97,39 @@ Object.assign(App, {
     const pickNew = (f, lines) => lines.find((l) => l.s >= lines[0].s - 40 && !seen.has(J.key(J.push(f, l.move)))) || null;
     const arrowsOf = (x) => x.arrows.slice(0, 2), N = 10, res = []; let missN = 0;
     let oppNote = (fresh ? `초는 ${J.setupName('cho', G.cho)}, 한은 ${J.setupName('han', G.han)}로 차렸어요.` : '지난번에 보던 대국을 이어서 봐요.') + (D.lessons.plan ? '' : ' 낯선 말이 나오면: ‘면포’는 가운데 줄에 놓은 포, ‘다리’는 포가 넘는 기물, ‘멱’은 마와 상이 지나가는 길목이에요.'), oppArrows = [];
+    let mark = { fen, n: G.moves.length };
     for (let i = 0; i < N; i++) {
       if (J.info(fen).over || G.moves.length >= 160) { G.over = true; break; }
       // 좋은 수가 여럿인 조용한 장면과 당연한 되잡기는 묻지 않고 넘긴다. 깊은 탐색으로도 한 수가 뚜렷이 좋은 장면에서 멈춘다
-      let skipped = 0, sharp = false, A0 = null; const skFen = fen, skMoves = [], skCap = { cho: [], han: [] }, ended = () => J.info(fen).over || G.moves.length >= 160;
-      const auto = async (m) => { const c = J.grid(fen)[J.split(m)[1]]; if (c) skCap[J.stm(fen)].push(c); G.moves.push(m); skMoves.push(m); snd('move'); fen = J.push(fen, m); seen.add(J.key(fen)); S.board.set({ fen, last: m, marks: [], arrows: [], moves: [] }, m); await wait(600); };
+      let skipped = 0, sharp = 0, A0 = null; const skMoves = [], ended = () => J.info(fen).over || G.moves.length >= 160;
+      const auto = async (m) => { G.moves.push(m); skMoves.push(m); snd('move'); fen = J.push(fen, m); seen.add(J.key(fen)); S.board.set({ fen, last: m, marks: [], arrows: [], moves: [] }, m); await wait(380); };
       while (!ended()) {
         const q = await Eng.search({ fen, depth: 10, movetime: 600, multipv: 3, tag: 'ai' }); if (!live()) return; if (!q || !q.lines.length) break;
-        let cm = pickNew(fen, q.lines), stop = q.lines.length < 2 || q.lines[0].s - q.lines[1].s >= 45;
-        if (stop || skipped >= 6) { A0 = await Eng.search({ fen, depth: 12, movetime: 2500, multipv: 4, tag: 'ai' }); if (!live()) return; if (!A0 || !A0.lines.length) break;
-          const t0 = A0.lines[0], lastTo = G.moves.length ? J.split(G.moves[G.moves.length - 1])[1] : null, retake = !J.isPass(t0.move) && J.split(t0.move)[1] === lastTo;
-          sharp = A0.lines.length >= 2 && t0.s - A0.lines[1].s >= 50 && !retake; cm = pickNew(fen, A0.lines);
-          if (sharp || skipped >= 6 || !cm) break; }
+        let cm = pickNew(fen, q.lines), stop = q.lines.length < 3 || q.lines[0].s - q.lines[2].s >= 35;
+        if (stop || skipped >= 10) { A0 = await Eng.search({ fen, depth: 12, movetime: 2500, multipv: 4, tag: 'ai' }); if (!live()) return; if (!A0 || !A0.lines.length) break;
+          const L = A0.lines, t0 = L[0], lastTo = G.moves.length ? J.split(G.moves[G.moves.length - 1])[1] : null, capT0 = !J.isPass(t0.move) && J.grid(fen)[J.split(t0.move)[1]], retake = capT0 && J.split(t0.move)[1] === lastTo;
+          const near = L.filter((l) => t0.s - l.s <= 30).length, easy = retake || (capT0 && L.length >= 2 && t0.s - L[1].s >= 300) || J.info(fen).legal.length <= 3;
+          sharp = !easy && L.length >= 3 && near <= 2 && t0.s - L[2].s >= 40 ? near : 0; cm = pickNew(fen, A0.lines);
+          if (sharp || skipped >= 10 || !cm) break; }
         if (!cm) break;
-        S.title('AI 수 맞히기'); S.say(`좋은 수가 여럿인 조용한 장면은 빠르게 넘겨요. 판의 흐름만 눈으로 따라오세요… (${skipped + 1})`, true); S.note(); S.act();
+        S.title('AI 수 맞히기'); S.say(`좋은 수가 여럿이거나 답이 뻔한 장면은 빠르게 넘겨요. 판의 흐름만 눈으로 따라오세요… (${skipped + 1})`, true); S.note(); S.act();
         A0 = null; await auto(cm.move); if (!live()) return; if (ended()) break;
         const r0 = await Eng.search({ fen, depth: 10, movetime: 600, multipv: 3, tag: 'ai' }); if (!live()) return; const hm = r0 && (pickNew(fen, r0.lines) || r0.lines[0]); if (!hm) break;
         const hx = Coach.whyX(fen, hm.move, hm.pv, 'opp'); oppNote = '상대 AI의 수: ' + hx.text; oppArrows = arrowsOf(hx);
         await auto(hm.move); if (!live()) return; skipped++; Store.save();
       }
       if (ended()) { G.over = true; break; }
-      const capT = (skCap.cho.length ? `초가 ${J.jo(Coach.names(skCap.cho), '을/를')} 잡았어요. ` : '') + (skCap.han.length ? `한이 ${J.jo(Coach.names(skCap.han), '을/를')} 잡았어요. ` : '');
-      if (skipped) oppNote = `조용한 장면 ${skipped * 2}수를 넘겼어요. ${capT ? '그사이 ' + capT : '그사이 잡힌 기물은 없어요. '}` + (sharp ? '여기는 AI가 한 수를 다른 수보다 뚜렷이 높게 본 장면이에요. ' : '') + oppNote; else if (sharp && i > 0) oppNote = '여기는 AI가 한 수를 다른 수보다 뚜렷이 높게 본 장면이에요. ' + oppNote;
+      // 지난 질문 뒤로 판에서 사라진 기물 (묻지 않고 지나간 수 전부)
+      const cnt = (f) => { const c = {}; Object.values(J.grid(f)).forEach((p) => { if (p) c[p] = (c[p] || 0) + 1; }); return c; }, c0 = cnt(mark.fen), c1 = cnt(fen), gone = { cho: [], han: [] };
+      for (const p in c0) for (let k = 0; k < c0[p] - (c1[p] || 0); k++) gone[J.sideOf(p)].push(p);
+      const past = G.moves.slice(mark.n), capT = (gone.han.length ? `초가 ${J.jo(Coach.names(gone.han), '을/를')} 잡았어요. ` : '') + (gone.cho.length ? `한이 ${J.jo(Coach.names(gone.cho), '을/를')} 잡았어요. ` : '');
+      const lead = sharp === 1 ? '여기는 AI가 한 수를 다른 수보다 뚜렷이 높게 본 장면이에요. ' : sharp === 2 ? '여기는 AI가 좋게 본 수가 둘뿐인 장면이에요. 나머지는 뚜렷이 처져요. ' : '';
+      if (skipped) oppNote = `묻지 않고 ${skMoves.length}수를 넘겼어요. ${capT ? '지난 장면 뒤로 ' + capT : '그사이 잡힌 기물은 없어요. '}` + lead + oppNote; else if (i > 0) oppNote = (capT && past.length ? '방금 ' + capT : '') + lead + oppNote;
       const cur = fen, legal = J.info(cur).legal.filter((m) => !J.isPass(m)), pa = A0 ? Promise.resolve(A0) : Eng.search({ fen: cur, depth: 12, movetime: 2500, multipv: 4, tag: 'ai' });
       S.progress(i, N); S.title(`AI 수 맞히기 · 초의 ${Math.floor(G.moves.length / 2) + 1}번째 수`);
       S.say(i === 0 ? '센 AI 둘이 두는 대국이에요. 내가 초(아래쪽)의 AI라면 어디에 둘까요? 생각한 수를 직접 둬 보세요.' : '초의 AI라면 여기서 어디에 둘까요?'); if (oppNote) S.note('info', oppNote);
       S.board.set({ fen: cur, flip: false, last: G.moves[G.moves.length - 1] || null, marks: [], arrows: oppArrows.map((a) => Object.assign({}, a, { k: 'bad' })), moves: legal });
-      const my = legal.length ? await new Promise((ok) => { S.moveFn = (m) => { S.moveFn = null; ok(m); }; S.act(skMoves.length > 0 && btn('넘긴 수 다시 보기', () => playLine(S, skFen, skMoves, live, { me: 'cho', max: skMoves.length, title: '방금 빠르게 넘긴 수들이에요. 한 수씩 다시 볼 수 있어요.' }), 'quiet'), btn('모르겠어요', () => { S.moveFn = null; ok(null); }, 'quiet')); }) : null; if (!live()) return;
+      const my = legal.length ? await new Promise((ok) => { S.moveFn = (m) => { S.moveFn = null; ok(m); }; S.act(past.length > 1 && btn('넘긴 수 다시 보기', () => playLine(S, mark.fen, past, live, { me: 'cho', max: past.length, title: '방금 빠르게 넘긴 수들이에요. 한 수씩 다시 볼 수 있어요.' }), 'quiet'), btn('모르겠어요', () => { S.moveFn = null; ok(null); }, 'quiet')); }) : null; if (!live()) return;
       if (my) { snd('move'); S.board.set({ fen: J.push(cur, my), last: my, moves: [], arrows: [] }, my); } S.act(); S.note('info', 'AI의 생각과 견주어 보고 있어요…');
       const A = await pa; if (!live()) return; if (!A || !A.lines.length) break; const top = A.lines[0], best = pickNew(cur, A.lines) || top; if (!pickNew(cur, A.lines)) G.over = true;
       let mine = my && A.lines.find((l) => l.move === my);
@@ -147,8 +153,8 @@ Object.assign(App, {
           const fA = best.pv[2] && !J.isPass(best.pv[2]) && J.push(J.push(cur, best.move), best.pv[1]), XA = fA ? Coach.whyX(fA, best.pv[2], best.pv.slice(2)) : null, linked = XA && XA.solid && [J.split(best.move)[1]].concat(X.arrows.map((z) => z.from)).includes(J.split(best.pv[2])[0]);
           if (linked && X.solid) S.more(`다음 걸음과 이어진 구상이에요. 상대가 예상대로 받으면 이어서: ${XA.text}`);
           // 내가 한 수 쉰다면 상대가 하려던 일 (엔진이 본 상대의 가장 좋은 수)
-          if (!same && grade < 2 || !X.solid) { const f0 = J.flip(cur), z = f0 ? await Eng.search({ fen: f0, depth: 10, movetime: 600, tag: 'ai' }) : null, zl = z && z.lines[0]; if (!live() || res.length !== i + 1 || !done.isConnected) return;
-            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text) && /잡아요|잡으려는|노려|노리게|장군|외통/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); } } }
+          { const f0 = J.flip(cur), z = f0 ? await Eng.search({ fen: f0, depth: 10, movetime: 600, tag: 'ai' }) : null, zl = z && z.lines[0]; if (!live() || res.length !== i + 1 || !done.isConnected) return;
+            if (zl && !J.isPass(zl.move)) { const ZX = Coach.whyX(f0, zl.move, zl.pv, 'opp'); if (ZX.solid && !/예상대로/.test(ZX.text) && /잡아요|잡으려는|노려|노리게|장군|외통/.test(ZX.text)) { S.more(`내가 여기서 한 수 쉰다면 상대는 이렇게 둬요(빨간 화살표): ${ZX.text}`); S.board.set({ arrows: (S.board.st.arrows || []).concat([{ from: J.split(zl.move)[0], to: J.split(zl.move)[1], k: 'bad' }]) }); const fb2 = J.push(cur, best.move); if (fb2 && !J.info(fb2).over && J.info(fb2).legal.includes(zl.move)) { const a1 = await Eng.search({ fen: fb2, depth: 10, movetime: 600, tag: 'ai' }), b1 = await Eng.search({ fen: fb2, depth: 10, movetime: 600, moves: [zl.move], tag: 'ai' }); if (!live() || res.length !== i + 1 || !done.isConnected) return; if (a1 && b1 && a1.lines[0] && b1.lines[0] && a1.lines[0].s - b1.lines[0].s >= 60) S.more('AI의 수를 두고 나면 상대의 이 수는 통하지 않아요. 이 노림을 미리 막는 것이 AI의 수가 하는 큰 일이에요.'); } } } }
           if (!X.solid && !extra.length && !dp.length && !linked) { const f1 = best.pv[2] && J.push(J.push(cur, best.move), best.pv[1]), X2 = f1 && !J.isPass(best.pv[2]) ? Coach.whyX(f1, best.pv[2], best.pv.slice(2)) : null; S.more(X2 && X2.solid ? `당장의 노림보다 다음 수를 준비하는 자리 잡기예요. 상대가 예상대로 받으면 다음에 이렇게 이어져요: ${X2.text}` : '당장 드러나는 노림은 없는 자리 잡기예요. 왜 다른 수가 아니라 이 수인지는 ‘다른 후보와 견주기’에서 후보마다 상대의 응수와 함께 볼 수 있어요.'); }
         };
         if (same) { snd('ok'); S.say('AI와 같은 수를 뒀어요!', true); reveal('ok'); return; }
@@ -170,7 +176,7 @@ Object.assign(App, {
         const show = btn('AI의 수 보기', () => reveal('info', 'AI는 이렇게 뒀어요.'), 'pri');
         S.act(mine && mine.pv.length >= 2 && btn('내 수 뒤의 수순', () => playLine(S, cur, mine.pv, live, { me: 'cho', plain: true, title: '내가 둔 수 뒤에 AI가 예상하는 수순이에요.' }), 'quiet'), show); show.focus({ preventScroll: true });
       });
-      if (!live()) return; Eng.cancel('ai'); G.moves.push(best.move); fen = J.push(cur, best.move); seen.add(J.key(fen)); Store.save();
+      if (!live()) return; Eng.cancel('ai'); G.moves.push(best.move); fen = J.push(cur, best.move); seen.add(J.key(fen)); Store.save(); mark = { fen, n: G.moves.length };
       if (!J.info(fen).over && !G.over) {
         S.act(); S.say('상대 AI가 두고 있어요…', true); S.board.set({ arrows: [] }); const r = await Eng.search({ fen, depth: 11, movetime: 1500, multipv: 3, tag: 'ai' }); if (!live()) return; if (!r || !r.best) break;
         const rl = pickNew(fen, r.lines) || r.lines[0]; if (!pickNew(fen, r.lines)) G.over = true; const ox = Coach.whyX(fen, rl.move, rl.pv, 'opp');

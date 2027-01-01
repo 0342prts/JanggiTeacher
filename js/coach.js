@@ -64,7 +64,7 @@ const Coach = {
     const nf = J.push(fen, uci); if (!nf) return R('');
     if (J.isMate(nf)) return R(this.mateFacts(nf).text, true);
     const arrows = [], was = J.info(fen).check;
-    if (was) { const k0 = this.kingOf(g, me), gv = J.attackers(g, k0, op); out.push(p.toLowerCase() === 'k' ? '장군을 피해 궁을 옮겨요' : g[b] && gv.includes(b) ? `장군을 부른 상대 ${J.jo(this.n(g[b]), '을/를')} 잡아서 장군을 풀어요` : `${J.jo(n, '으로/로')} 장군을 막아요`); }
+    if (was) { const k0 = this.kingOf(g, me), gv = J.attackers(g, k0, op); out.push(p.toLowerCase() === 'k' ? '장군을 피해 궁을 옮겨요' : g[b] && gv.includes(b) ? `장군을 부른 상대 ${J.jo(this.n(g[b]), '을/를')} 잡아서 장군을 풀어요` : gv.length === 1 && g[gv[0]].toLowerCase() === 'c' && this.between(gv[0], k0, a) ? `장군을 부른 포의 다리였던 ${J.jo(n, '을/를')} 치워서 장군을 풀어요` : `${J.jo(n, '으로/로')} 장군을 막아요`); }
     const inf = J.info(nf), cap = g[b], back = this.guards(h, b, op).length > 0;
     // 막아 낸 것: 외통 위협, 잡힐 뻔한 기물
     const ff = J.flip(fen); if (ff && J.mates1(ff).length && !J.mates1(nf).length) out.push('가만히 있으면 상대가 바로 외통을 불러요. 이 수가 그 길을 막아요');
@@ -79,7 +79,7 @@ const Coach = {
     const hang = !inf.check && !inf.bikjang && after.find((x) => x.to === b);
     const direct = hang ? [] : [...new Set(fresh.filter((c) => c.from === b).map((c) => c.to))], disc = fresh.filter((c) => c.from !== b && !direct.includes(c.to));
     const nm = (sqs) => this.list(sqs.map((s) => this.n(h[s])));
-    const how = (c) => (this.between(c.from, c.to, b) ? `${J.jo(n, '이/가')} 다리가 되어 준 덕에` : this.between(c.from, c.to, a) ? `${J.jo(n, '이/가')} 비켜 준 덕에 뒤의` : '이 수 덕분에 이제');
+    const how = (c) => (this.between(c.from, c.to, b) ? `${J.jo(n, '이/가')} 다리가 되어 준 덕에` : this.between(c.from, c.to, a) ? `${J.jo(n, '이/가')} 비켜 준 덕에 뒤의` : c.from !== b && J.attackers(g, c.to, me).includes(c.from) ? (was ? '장군에서 벗어났으니 다시' : '이제 마음 놓고') : '이 수 덕분에 이제');
     for (const c of fresh.slice(0, 2)) arrows.push({ from: c.from, to: c.to, k: 'good' });
     if (inf.check) {
       const kq = this.kingOf(h, op), giver = J.attackers(h, kq, me), far = giver.length && !giver.includes(b);
@@ -228,14 +228,16 @@ const Coach = {
         if (!sy && !yx.solid) out.push(`AI의 수에는 다음 노림이 있어요. ${sx.t.replace(/^다음 노림: /, '')} 이 수에는 그런 다음 노림이 없어서 상대가 마음 놓고 자기 할 일을 해요.`); } }
     const n = Math.min(6, X.pv.length, Y.pv.length) & ~1;
     if (n >= 4 && d < 150 && !(pun && d >= 100)) { const ex = this.ends(fen, X.pv, me, n), ey = this.ends(fen, Y.pv, me, n), ox = this.ends(fen, X.pv, J.other(me), n), oy = this.ends(fen, Y.pv, J.other(me), n), fs = [];
-      if (ex && ey && ox && oy) {
-        if (ex.back < ey.back && ex.nb === ey.nb) fs.push(`첫 줄에 남은 내 마·상이 AI의 수 쪽은 ${ex.back}개, 이 수 쪽은 ${ey.back}개예요. 기물을 먼저 내보낸 쪽이 싸움에 쓸 손이 많아요`);
-        if (ex.box < ey.box && ex.r === ey.r) fs.push('이 수 쪽에서는 구석에 있는 내 차의 앞길이 아직 내 기물에 막혀 있고, AI의 수 쪽에서는 그 길이 열려 있어요');
+      const e0 = this.ends(fen, X.pv, me, 0);
+      if (ex && ey && ox && oy && e0) {
+        if (ex.back < ey.back && ex.nb === e0.nb && ey.nb === e0.nb) fs.push(`첫 줄에 남은 내 마·상이 AI의 수 쪽은 ${ex.back}개, 이 수 쪽은 ${ey.back}개예요. 기물을 먼저 내보낸 쪽이 싸움에 쓸 손이 많아요`);
+        if (ex.box < ey.box && ex.r === e0.r && ey.r === e0.r) fs.push('이 수 쪽에서는 구석에 있는 내 차의 앞길이 아직 내 기물에 막혀 있고, AI의 수 쪽에서는 그 길이 열려 있어요');
         if (ex.face > ey.face && ex.c === ey.c) fs.push('AI의 수 쪽에서는 내 포가 이미 가운데 줄(면포)에 서 있고, 이 수 쪽에서는 아직이에요');
         if (ox.face < oy.face && ox.c === oy.c) fs.push('이 수 쪽에서는 상대가 벌써 면포를 세웠고, AI의 수 쪽에서는 아직 세우지 못했어요');
         if (fs.length) out.push(`AI가 예상하는 수순대로 ${n}수가 지난 모양을 견주면: ${fs.slice(0, 2).join('. ')}.`); } }
+    let key = ''; { let f = fen; for (let k = 0; k < Math.min(8, Y.pv.length); k++) { const m = Y.pv[k]; if (J.isPass(m)) break; const gg = J.grid(f), c = gg[J.split(m)[1]]; if (k % 2 === 1 && c && this.val(c) >= 3) { key = `AI가 예상하는 수순에서는 ${k + 1}수째에 상대 ${J.jo(this.n(gg[J.split(m)[0]]), '이/가')} 내 ${J.jo(this.n(c), '을/를')} 잡아요. ‘이 수순 넘겨 보기’로 거기까지 따라가 보세요.`; break; } f = J.push(f, m); if (!f) break; const inf = J.info(f); if (inf.over) { if (k % 2 === 1) key = `AI가 예상하는 수순에서는 ${k + 1}수째에 외통을 당해요.`; break; } } }
     if (out.length === n0) out.push(d < 70 ? `기물 셈이나 당장의 노림으로는 차이가 드러나지 않아요. AI의 평가로 약 ${pt}점의 작은 차이이고, 실전에서는 이 수도 충분히 둘 수 있어요. 이런 장면은 정답이 하나가 아니에요.` : `당장 기물을 잃는 수는 아니에요. 다만 AI의 평가로 약 ${pt}점 차이가 나요. 아래 ‘이 수순 넘겨 보기’로 상대가 어떻게 판을 넓혀 가는지 따라가 보세요.`);
-    else out.push(d >= 500 ? 'AI의 평가로는 아주 큰 차이예요.' : d >= 150 && !told && !(pun && d >= 100) ? `AI의 평가로는 약 ${pt}점 차이예요. 위에 적은 것만으로는 이 차이가 다 설명되지 않아요. ‘이 수순 넘겨 보기’로 몇 수 뒤에 무엇을 잃는지 직접 확인해 보세요.` : `AI의 평가로는 약 ${pt}점 차이예요.`);
+    else out.push(d >= 500 ? 'AI의 평가로는 아주 큰 차이예요.' : d >= 150 && !told && !(pun && d >= 100) ? `AI의 평가로는 약 ${pt}점 차이예요. ${key || '위에 적은 것만으로는 이 차이가 다 설명되지 않아요. ‘이 수순 넘겨 보기’로 몇 수 뒤에 무엇을 잃는지 직접 확인해 보세요.'}` : `AI의 평가로는 약 ${pt}점 차이예요.`);
     return { out, arrows };
   },
   settle(fen, pv, side, max) {
