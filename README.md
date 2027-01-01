@@ -52,3 +52,5 @@ sh tools/build-exe.sh        # dist/장기공부방.exe (Go 필요)
 ## 웹에 올리기 (GitHub Pages)
 
 저장소 Settings → Pages에서 main 브랜치의 / (root)를 고르면 된다. 보안 헤더를 붙일 수 없는 호스팅이라 `js/isolate.js`와 `sw.js`가 대신 붙이고, 처음 열 때 화면이 한 번 자동으로 새로 고쳐진다. `.nojekyll`은 파일을 그대로 올리게 하는 표시다.
+
+다른 정적 호스팅(Cloudflare Pages, Netlify)에는 `sh tools/build-web.sh`로 만든 zip을 올리면 된다. `_headers` 파일이 보안 헤더를 붙인다.
