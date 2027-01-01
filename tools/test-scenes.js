@@ -64,5 +64,8 @@ require('./ff-node')().then((J) => {
   // s20, s21: 장군 양걸이
   f = P(S.s20.fen, ['c8c10']); eq('s20 장군', !!J.info(f).check, true); eq('s20 궁이 차를 못 잡음', legal(f, 'd10c10'), false); eq('s20 차 안전', att(f, 'c10', 'han'), ''); for (const r of J.info(f).legal) { eq('s20 ' + r + ' 뒤 포 잡기', legal(J.push(f, r), 'c10b10'), true); eq('s20 ' + r + ' 뒤 지킴 없음', att(P(f, [r, 'c10b10']), 'b10', 'han'), ''); } eq('s20 사를 지키는 기물', att(P(S.s20.fen, ['c8d8']), 'd8', 'han').includes('e8'), true);
   f = P(S.s21.fen, ['i4g7']); eq('s21 장군', !!J.info(f).check, true); eq('s21 상 안전', att(f, 'g7', 'han'), ''); for (const r of J.info(f).legal) eq('s21 ' + r + ' 뒤 차 잡기', legal(J.push(f, r), 'g7i10'), true);
+  // 13차 뒤 다듬은 문장
+  f = P(S.s7.fen, S.s7.line); eq('s7 상이 사를 잡을 수 있음', legal(f, 'i1f3'), true); eq('s7 궁이 되잡음', legal(P(f, ['i1f3']), 'e3f3'), true);
+  f = P(S.s18.fen, S.s18.line); eq('s18 상이 포를 되잡을 수 있음', legal(f, 'h4f1'), true);
   console.log(bad ? `해설 장면 ${bad}곳이 판과 달라요` : `해설 장면 ${ctx.SCENES.length}개 이상 없음`);
 });
