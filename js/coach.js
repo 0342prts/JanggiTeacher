@@ -223,7 +223,7 @@ const Coach = {
     const yS = this.settle(fen, Y.pv, me), xS = this.settle(fen, X.pv, me), tl = (q) => (q.won.length || q.lost.length ? `${q.lost.length ? J.jo(this.names(q.lost), '을/를') + ' 내주고 ' : ''}${q.won.length ? J.jo(this.names(q.won), '을/를') + ' 얻어요' : '얻는 것이 없어요'}` : '주고받는 기물이 없어요'), sg = (v) => (v > 0 ? '+' : '') + v;
     const told = yS && xS && xS.net > yS.net && d >= 60 && (xS.net - yS.net) * 50 >= d * 0.4;
     if (told) out.push(`두 수순을 끝까지 따라가면 여기서 갈려요. 이 수 쪽은 ${tl(yS)}(${sg(yS.net)}점). AI의 수 쪽은 ${tl(xS)}(${sg(xS.net)}점).`);
-    if (out.length === n0 || d >= 40) { const sx = (await this.study(fen, X.move, X.pv, tag, '')).find((e) => /^다음 노림/.test(e.t)); if (!ok()) return null;
+    if (false) { const sx = (await this.study(fen, X.move, X.pv, tag, '')).find((e) => /^다음 노림/.test(e.t)); if (!ok()) return null;
       if (sx) { const sy = (await this.study(fen, Y.move, Y.pv, tag, '')).find((e) => /^다음 노림/.test(e.t)); if (!ok()) return null;
         if (!sy && !yx.solid) out.push(`AI의 수에는 다음 노림이 있어요. ${sx.t.replace(/^다음 노림: /, '')} 이 수에는 그런 다음 노림이 없어서 상대가 마음 놓고 자기 할 일을 해요.`); } }
     const n = Math.min(6, X.pv.length, Y.pv.length) & ~1;
