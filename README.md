@@ -17,6 +17,7 @@ python3 serve.py          # http://localhost:8765 가 열린다
 | `index.html`, `css/app.css` | 공부방 (오늘 · 수업 · 문제 · 대국 · 설정) |
 | `js/rules.js` | 좌표, 기물 길, 기보 표기, ffish 감싸기 |
 | `js/content.js` | 수업 내용 (여섯 단원) 과 정석 |
+| `js/puzzles-hard.js` | 고급 문제: 깊이 읽어야 보이는 수 (`node tools/test-hard.js`로 확인) |
 | `js/scenes.js` | 해설 장면: 이유를 직접 쓴 중반 장면 묶음 |
 | `js/puzzles.js` | 문제 은행 (`tools/build-puzzles.js`가 만든다) |
 | `js/coach.js` | 수의 뜻, 외통 풀이, 실수 설명을 말로 만든다 |

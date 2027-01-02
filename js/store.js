@@ -18,14 +18,14 @@ const Store = {
   aiRate() { const L = this.d.aiLog || []; return L.length >= 5 ? Math.round(L.filter((x) => x === 2).length * 100 / L.length) : null; },
   puzzle(id) { const o = this.d.srs[id]; return o && o.own ? Object.assign({ id }, o.own) : PUZZLES.find((p) => p.id === id); },
   /* 문제 종류마다 먼저 배워야 하는 수업. 마쳤거나 건너뛴 수업의 종류만 섞어 낸다 */
-  NEED: { free: 'free', trade: 'free', def: 'escape', m1: 'mate1', fork: 'fork', chk: 'chk', plan: 'chk', m2: 'mate2', m3: 'mate2' },
+  NEED: { free: 'free', trade: 'free', def: 'escape', m1: 'mate1', fork: 'fork', chk: 'chk', plan: 'chk', deep: 'chk', m2: 'mate2', m3: 'mate2' },
   open() { return Object.keys(this.NEED).filter((t) => this.d.lessons[this.NEED[t]]); },
   choose(n, types, near) {
-    if (!types) types = this.open();
+    const hard = !types && this.d.rating >= 1400; if (!types) types = this.open().concat(hard && !this.open().includes('deep') ? ['deep'] : []); // 고급 실력이면 깊은 수읽기 문제를 종류 제한 없이 낸다
     const base = near == null ? this.d.rating - 60 : near;
     const pool = PUZZLES.filter((p) => (!types || types.includes(p.t)) && !this.d.srs[p.id]);
     const w = pool.map((p) => ({ p, c: Math.abs(p.d - base) + (this.d.seen[p.id] || 0) * 400 + Math.random() * 90 })).sort((a, b) => a.c - b.c);
-    const out = [], cnt = {}; const cap = types && types.length === 1 ? n : Math.ceil(n / 3);
+    const out = [], cnt = {}; const cap = hard || (types && types.length === 1) ? n : Math.ceil(n / 3);
     for (const { p } of w) { if (out.length >= n) break; if ((cnt[p.t] || 0) >= cap) continue; cnt[p.t] = (cnt[p.t] || 0) + 1; out.push(p); }
     for (const { p } of w) { if (out.length >= n) break; if (!out.includes(p)) out.push(p); }
     return out;
