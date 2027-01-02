@@ -63,3 +63,5 @@ nav a, .gear { display: flex; align-items: center; padding: 0 14px; color: var(-
 
 .keys { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.55; color: var(--mute); }
 .keys li { margin: 3px 0; }
+
+.linkbtn { background: none; border: 0; padding: 0; color: var(--pine); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

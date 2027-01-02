@@ -18,7 +18,7 @@ Object.assign(App, {
     const ch = (i) => COURSE.slice(0, i).flatMap((c) => c.lessons.map((l) => l.id)); const opt = (t, d, f) => el('button', { type: 'button', class: 'pick', on: { click: f } }, el('b', {}, t), el('span', {}, d));
     const host = el('div', { class: 'boardbox' }); $('#main').className = 'welcome'; $('#main').textContent = '';
     $('#main').append(host, el('section', {}, el('h1', {}, '장기, 어디까지 알고 있나요?'), el('p', { class: 'sub' }, '고른 답에 맞춰 첫 수업과 상대를 정해 드려요. 나중에 언제든 바꿀 수 있어요.'),
-      opt('처음이에요', '기물 이름부터 하나씩. 첫 수업은 2분이면 끝나요.', () => pick('new', 480, 1, [], 'lesson/board')), opt('움직이는 법은 알아요', '잡고 지키는 법, 외통부터 시작해요.', () => pick('basic', 650, 2, ch(1), 'home')), opt('자주 둬요', '전술과 포진으로 바로 들어가요.', () => pick('mid', 950, 7, ch(3), 'home'))));
+      opt('처음이에요', '기물 이름부터 하나씩. 첫 수업은 2분이면 끝나요.', () => pick('new', 480, 1, [], 'lesson/board')), opt('움직이는 법은 알아요', '잡고 지키는 법, 외통부터 시작해요.', () => pick('basic', 650, 2, ch(1), 'home')), opt('자주 둬요', '전술과 포진으로 바로 들어가요.', () => pick('mid', 950, 7, ch(3), 'home')), opt('고급이에요', '어려운 문제부터. 여러 수 앞을 읽어야 풀리는 문제를 내요.', () => pick('mid', 1650, 9, ch(3), 'home'))));
     new Board(host, { still: true }).set({ fen: fenOf(START), marks: [], arrows: [], moves: [] });
   },
   nextLesson() { return LESSONS.find((l) => !Store.d.lessons[l.id]); },
@@ -54,10 +54,10 @@ Object.assign(App, {
     if (opened.length) S.below.append(el('p', { class: 'sub' }, `새로 열렸어요: ‘${opened.join('’, ‘')}’ 문제. 문제 화면에서 풀 수 있어요.`)); if (l.id === 'mix1') S.below.append(el('p', { class: 'sub' }, '이제 대국과 AI 수 맞히기도 해 볼 수 있어요.'));
     S.act(btn('그만하기', () => this.go('home'), 'quiet'), l.id === 'mix1' && btn('첫 대국 하기', () => this.go('play'), 'quiet'), nx && btn(`다음: ${nx.name.split(' — ')[0]}`, () => this.go('lesson/' + nx.id), 'pri')); const p = $('.acts .pri'); if (p) p.focus({ preventScroll: true });
   },
-  THEMES: [['mate', '외통', '한 수부터 세 수까지', ['m1', 'm2', 'm3']], ['free', '공짜 잡기', '지키는 기물이 없는지 확인하기', ['free']], ['def', '노림 막기', '상대의 다음 수를 먼저 읽기', ['def']], ['combo', '이득 보는 기술', '양걸이, 장군 이용, 교환', ['fork', 'chk', 'trade', 'plan']]],
+  THEMES: [['mate', '외통', '한 수부터 세 수까지', ['m1', 'm2', 'm3']], ['free', '공짜 잡기', '지키는 기물이 없는지 확인하기', ['free']], ['def', '노림 막기', '상대의 다음 수를 먼저 읽기', ['def']], ['deep', '고급: 깊은 수읽기', '여러 수 앞을 읽어야 풀리는 문제', ['deep']], ['combo', '이득 보는 기술', '양걸이, 장군 이용, 교환', ['fork', 'chk', 'trade', 'plan']]],
   train() {
     const D = Store.d, due = Store.due().length; const row = (go, t, d, e) => el('li', {}, el('a', { href: '#drill/' + go }, el('b', {}, t), el('span', { class: 'sub' }, d), el('span', { class: 'sub' }, e)));
-    this.page(el('h1', {}, '문제 풀기'), el('div', { class: 'cta' }, el('div', {}, el('b', {}, '오늘의 8문제'), el('p', { class: 'sub' }, `여러 종류를 섞어 실력(${D.rating})에 맞춰 골라 드려요. 실력 점수는 맞히면 오르고 틀리면 내려가며, 알맞은 난이도를 고르는 데만 써요.`)), el('a', { class: 'btn pri', href: '#drill/mix' }, '시작')),
+    this.page(el('h1', {}, '문제 풀기'), el('div', { class: 'cta' }, el('div', {}, el('b', {}, '오늘의 8문제'), el('p', { class: 'sub' }, `여러 종류를 섞어 실력(${D.rating})에 맞춰 골라 드려요. 실력 점수는 맞히면 오르고 틀리면 내려가며, 알맞은 난이도를 고르는 데만 써요.`), D.rating < 1500 ? el('p', { class: 'sub' }, '문제가 너무 쉬우면 ', el('button', { type: 'button', class: 'linkbtn', on: { click: () => { D.rating = 1650; Store.save(); this.train(); } } }, '고급 난이도로 올리기')) : null), el('a', { class: 'btn pri', href: '#drill/mix' }, '시작')),
       (() => { const sc = Store.d.scn || {}, ok = SCENES.filter((x) => sc[x.id] && sc[x.id].ok).length; return el('div', { class: 'cta' }, el('div', {}, el('b', {}, '해설 장면'), el('p', { class: 'sub' }, `센 AI끼리의 대국에서 한 수가 뚜렷이 좋은 중반 장면을 골라, 왜 그 수인지와 다른 수가 왜 안 되는지를 직접 써 두었어요. AI 수 맞히기 전에 먼저 풀어 보세요. ${ok} / ${SCENES.length} 장면 완료.`)), el('a', { class: 'btn', href: '#drill/scene' }, ok ? '이어서' : '시작')); })(),
       el('div', { class: 'cta' }, el('div', {}, el('b', {}, 'AI 수 맞히기'), el('p', { class: 'sub' }, `센 AI끼리 두는 대국에서 다음 수를 맞혀 보고, 왜 그 수인지 풀이를 들어요.${Store.aiRate() == null ? '' : ` 최근 일치율 ${Store.aiRate()}%.`}`)), el('a', { class: 'btn', href: '#drill/ai' }, '시작')),
       due ? el('div', { class: 'cta plain' }, el('div', {}, el('b', {}, `복습 ${due}개`), el('p', { class: 'sub' }, '틀렸던 것을 잊을 때쯤 다시 보여 드려요.')), el('a', { class: 'btn', href: '#drill/review' }, '복습하기')) : null,
@@ -68,7 +68,7 @@ Object.assign(App, {
     const D = Store.d, th = this.THEMES.find((t) => t[0] === kind), rev = kind === 'review'; const back = () => this.go(rev ? 'home' : 'train'); let list;
     const tok = this.tok, S = Stage({ title: rev ? '복습' : th ? th[1] : '오늘의 문제', exit: back });
     if (!rev) { // 아직 배우지 않은 내용이면 먼저 알려 준다
-      const need = D.start === 'mid' && th ? [] : th ? th[3].map((t) => Store.NEED[t]).filter((id) => !D.lessons[id]) : Store.open().length ? [] : ['free'], l = need.length && LESSONS.find((x) => x.id === need[0]);
+      const need = (D.start === 'mid' || kind === 'deep') && th ? [] : th ? th[3].map((t) => Store.NEED[t]).filter((id) => !D.lessons[id]) : Store.open().length ? [] : ['free'], l = need.length && LESSONS.find((x) => x.id === need[0]);
       if (l) { S.board.set({ fen: fenOf(START) }); S.say(th ? `이 문제는 수업 ‘${l.name.split(' — ')[0]}’에서 배우는 내용이에요.` : '문제는 수업에서 배운 것만 골라 드려요. 아직 문제로 풀 만큼 배운 수업이 없어요.'); S.note('info', th ? '수업을 먼저 하면 훨씬 쉽게 풀 수 있어요.' : `‘${l.name}’ 수업까지 마치면 첫 문제가 열려요.`);
         const go = await new Promise((ok) => S.act(th && btn('그냥 풀어 보기', () => ok(true), 'quiet'), btn('수업으로 가기', () => ok(false), 'pri'))); if (tok !== this.tok) return; if (!go) { const nl = this.nextLesson(); return this.go(th ? 'lesson/' + l.id : nl ? 'lesson/' + nl.id : 'learn'); } }
     }
@@ -77,7 +77,7 @@ Object.assign(App, {
     const r0 = D.rating, tell = D.rating < 800 || th; let ok = 0, tot = list.length; const missed = [], wrong = new Set();
     const one = async (id, again) => {
       if (id[0] === 'L') { const [, lid, i] = id.split(':'), l = LESSONS.find((x) => x.id === lid), s = l && l.steps[+i]; if (!s || s.t === 'bank') { delete D.srs[id]; return true; } const r = await runStep(S, s, {}); S.extra.textContent = ''; S.below.textContent = ''; return r.clean; }
-      const p = Store.puzzle(id); if (!p) { delete D.srs[id]; return true; } S.below.textContent = ''; S.extra.textContent = again || ''; const r = await runPuzzle(S, p, { ask: p.q || (tell || p.t === 'my' || rev ? ASK[p.t] : '가장 좋은 수를 찾으세요.') }); if (r.wrong) wrong.add(id); return r.clean;
+      const p = Store.puzzle(id); if (!p) { delete D.srs[id]; return true; } S.below.textContent = ''; S.extra.textContent = again || ''; const r = await runPuzzle(S, p, { ask: p.q || (p.t === 'deep' ? null : tell || p.t === 'my' || rev ? ASK[p.t] : '가장 좋은 수를 찾으세요.') }); if (r.wrong) wrong.add(id); return r.clean;
     };
     const tally = {}; for (let i = 0; i < list.length; i++) { S.progress(i, tot); const id = list[i], clean = await one(id); if (tok !== this.tok) return; if (clean) ok++; else missed.push(id); const pz = id[0] !== 'L' && Store.puzzle(id), kn = pz ? KIND[pz.t] : '기물 길'; tally[kn] = tally[kn] || [0, 0]; tally[kn][1]++; if (clean) tally[kn][0]++; if (rev) { if (clean) Store.hit(id); else Store.miss(id); } else { const p = Store.puzzle(id); D.seen[id] = (D.seen[id] || 0) + 1; Store.rate(p.d, clean); if (!clean) Store.miss(id); } Store.save(); }
     const redo = missed.filter((id) => wrong.has(id) || id[0] === 'L');

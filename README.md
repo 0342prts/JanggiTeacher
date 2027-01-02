@@ -17,6 +17,7 @@ python3 serve.py          # http://localhost:8765 가 열린다
 | `index.html`, `css/app.css` | 공부방 (오늘 · 수업 · 문제 · 대국 · 설정) |
 | `js/rules.js` | 좌표, 기물 길, 기보 표기, ffish 감싸기 |
 | `js/content.js` | 수업 내용 (여섯 단원) 과 정석 |
+| `js/puzzles-hard.js` | 고급 문제: 깊이 읽어야 보이는 수 (`node tools/test-hard.js`로 확인) |
 | `js/scenes.js` | 해설 장면: 이유를 직접 쓴 중반 장면 묶음 |
 | `js/puzzles.js` | 문제 은행 (`tools/build-puzzles.js`가 만든다) |
 | `js/coach.js` | 수의 뜻, 외통 풀이, 실수 설명을 말로 만든다 |
@@ -52,3 +53,5 @@ sh tools/build-exe.sh        # dist/장기공부방.exe (Go 필요)
 ## 웹에 올리기 (GitHub Pages)
 
 저장소 Settings → Pages에서 main 브랜치의 / (root)를 고르면 된다. 보안 헤더를 붙일 수 없는 호스팅이라 `js/isolate.js`와 `sw.js`가 대신 붙이고, 처음 열 때 화면이 한 번 자동으로 새로 고쳐진다. `.nojekyll`은 파일을 그대로 올리게 하는 표시다.
+
+다른 정적 호스팅(Cloudflare Pages, Netlify)에는 `sh tools/build-web.sh`로 만든 zip을 올리면 된다. `_headers` 파일이 보안 헤더를 붙인다.

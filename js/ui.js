@@ -45,15 +45,15 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.repeat || e.target.closest('button,a,input,select,dialog,summary')) return; if (e.target.closest('svg') && App.stage && App.stage.board.kb) return; const b = $('.acts .pri'); if (b) { e.preventDefault(); b.click(); } // preventDefault: 새로 초점을 받은 다음 버튼까지 같은 Enter로 눌리는 것을 막는다
 });
 
-const KIND = { m1: '한 수 외통', m2: '두 수 외통', m3: '세 수 외통', free: '공짜 잡기', def: '노림 막기', fork: '양걸이', chk: '장군 이용', trade: '이득 교환', plan: '노림 만들기', my: '내 대국 복습' };
-const ASK = { m1: '한 수로 외통을 만드세요.', m2: '두 수 안에 외통을 만드세요.', m3: '세 수 안에 외통을 만드세요.', free: '공짜로 잡을 수 있는 기물을 찾으세요.', def: '상대의 노림을 막는 가장 좋은 수를 찾으세요.', fork: '두 가지를 한꺼번에 노리는 수를 찾으세요.', chk: '장군을 이용해 이득을 보세요.', trade: '바꾸고 나면 이득이 되는 수를 찾으세요.', plan: '이득으로 이어지는 수를 찾으세요.', my: '내가 뒀던 대국의 장면이에요. 더 좋은 수를 찾으세요.' };
-const HINT = { m1: '장군을 부르는 수를 하나씩 떠올리고, 궁이 피할 칸이 남는지 세어 보세요.', m2: '첫 수로 궁의 길을 좁히거나 장군으로 몰아 보세요. 그다음 외통이 보이나요?', m3: '강한 장군부터 차례로 따라가 보세요.', free: '상대 기물 중 아무도 지키지 않는 것을 찾아보세요.', def: '상대가 다음 수에 무엇을 잡으려는지 먼저 찾아보세요.', fork: '한 번에 두 곳을 겨누는 자리가 있어요.', chk: '장군을 부르면 상대는 다른 일을 못 해요. 장군부터 찾아보세요.', trade: '내가 잃는 점수와 얻는 점수를 셈해 보세요.', plan: '지금 바로 잡지 않아도, 다음 수에 막을 수 없는 노림을 만들 수 있어요.', my: '두기 전 세 가지: 상대의 노림, 공짜와 장군, 내 약점.' };
+const KIND = { m1: '한 수 외통', m2: '두 수 외통', m3: '세 수 외통', free: '공짜 잡기', def: '노림 막기', fork: '양걸이', chk: '장군 이용', trade: '이득 교환', plan: '노림 만들기', deep: '깊은 수읽기', my: '내 대국 복습' };
+const ASK = { deep: '여러 수 앞을 읽어야 보이는 가장 좋은 수를 찾으세요.', m1: '한 수로 외통을 만드세요.', m2: '두 수 안에 외통을 만드세요.', m3: '세 수 안에 외통을 만드세요.', free: '공짜로 잡을 수 있는 기물을 찾으세요.', def: '상대의 노림을 막는 가장 좋은 수를 찾으세요.', fork: '두 가지를 한꺼번에 노리는 수를 찾으세요.', chk: '장군을 이용해 이득을 보세요.', trade: '바꾸고 나면 이득이 되는 수를 찾으세요.', plan: '이득으로 이어지는 수를 찾으세요.', my: '내가 뒀던 대국의 장면이에요. 더 좋은 수를 찾으세요.' };
+const HINT = { deep: '당장의 이득보다 두세 수 뒤를 보세요. 상대의 가장 좋은 응수까지 읽어야 풀려요.', m1: '장군을 부르는 수를 하나씩 떠올리고, 궁이 피할 칸이 남는지 세어 보세요.', m2: '첫 수로 궁의 길을 좁히거나 장군으로 몰아 보세요. 그다음 외통이 보이나요?', m3: '강한 장군부터 차례로 따라가 보세요.', free: '상대 기물 중 아무도 지키지 않는 것을 찾아보세요.', def: '상대가 다음 수에 무엇을 잡으려는지 먼저 찾아보세요.', fork: '한 번에 두 곳을 겨누는 자리가 있어요.', chk: '장군을 부르면 상대는 다른 일을 못 해요. 장군부터 찾아보세요.', trade: '내가 잃는 점수와 얻는 점수를 셈해 보세요.', plan: '지금 바로 잡지 않아도, 다음 수에 막을 수 없는 노림을 만들 수 있어요.', my: '두기 전 세 가지: 상대의 노림, 공짜와 장군, 내 약점.' };
 
 /* 문제 하나. 끝나면 {clean: 도움 없이 첫 시도에 맞혔는지} */
 function runPuzzle(S, p, o) {
   o = o || {}; const tok = App.tok, alive = () => tok === App.tok;
   return new Promise((done) => {
-    let fen = full(p.fen), k = 0, tries = 0, hint = 0, clean = true; const me = J.stm(fen), flip = me === 'han', mate = p.t[0] === 'm' && p.t !== 'my';
+    let fen = full(p.fen), k = 0, tries = 0, hint = 0, clean = true; const me = J.stm(fen), flip = me === 'han', deep = p.t === 'deep', mate = (p.t[0] === 'm' && p.t !== 'my') || (deep && !!p.mate);
     const threat = () => (p.th && (o.showThreat || hint >= 1) && k === 0 ? [{ from: J.split(p.th[0])[0], to: J.split(p.th[0])[1], k: 'bad' }] : []);
     const ready = (last, anim) => {
       S.board.set({ fen, flip, last, marks: [], arrows: threat(), moves: J.info(fen).legal.filter((m) => !J.isPass(m)) }, anim); S.moveFn = onMove; S.tapFn = null; if (hint >= 2) showHint();
@@ -68,20 +68,20 @@ function runPuzzle(S, p, o) {
     const finish = (before, m, nf) => {
       S.moveFn = null; snd('ok'); const mt = J.isMate(nf), f = mt ? Coach.mateFacts(nf) : null;
       S.board.set({ fen: nf, last: m, moves: [], arrows: [], marks: mt ? f.cover.map((s) => ({ sq: s, k: 'x' })) : [{ sq: J.split(m)[1], k: 'yes' }] }, m);
-      const X = mt ? null : Coach.whyX(before, m, p.pv || p.sol); S.note('ok', (o.okHead || '') + (mt ? f.text + (f.cover.length ? ' (빨간 점선이 막힌 칸이에요)' : '') : X.text)); if (X && X.arrows.length) S.board.set({ arrows: X.arrows.slice(0, 2) });
-      if (!mt) (async () => { const ex = Eng.ready ? await Coach.study(before, m, p.pv || p.sol, 'why', X.text) : [], xs = await Coach.deep(before, m, 'why'); if (alive() && !S.moveFn && $('.fb.ok')) { ex.forEach((x) => S.more(x.t)); xs.forEach((x) => S.more(x)); } })();
-      const line = p.pv || p.sol, seq = !mt && line.length >= 3 && m === line[0] ? btn('이어지는 수순', () => playLine(S, before, line, alive, { title: '정답 뒤에 이어지는 수순이에요.' }), 'quiet') : null;
+      const X = mt ? null : deep ? { text: p.mate ? '맞아요. 여기서부터는 외통으로 이어져요.' : `맞아요. AI는 이 수순을 둘째로 좋은 수보다 ${Math.max(1, Math.round(p.gap / 50))}점쯤 높게 봐요. 아래 단추로 AI가 읽은 수순을 끝까지 확인해 보세요.`, arrows: [] } : Coach.whyX(before, m, p.pv || p.sol); S.note('ok', (o.okHead || '') + (mt ? f.text + (f.cover.length ? ' (빨간 점선이 막힌 칸이에요)' : '') : X.text)); if (X && X.arrows.length) S.board.set({ arrows: X.arrows.slice(0, 2) });
+      if (!mt && !deep) (async () => { const ex = Eng.ready ? await Coach.study(before, m, p.pv || p.sol, 'why', X.text) : [], xs = await Coach.deep(before, m, 'why'); if (alive() && !S.moveFn && $('.fb.ok')) { ex.forEach((x) => S.more(x.t)); xs.forEach((x) => S.more(x)); } })();
+      const line = p.pv || p.sol, seq = !mt && line.length >= 3 && (deep || m === line[0]) ? btn('이어지는 수순', () => playLine(S, deep ? full(p.fen) : before, line, alive, { title: deep ? 'AI가 읽은 수순이에요. 처음부터 한 수씩 볼 수 있어요.' : '정답 뒤에 이어지는 수순이에요.', max: deep ? 11 : 6 }), 'quiet') : null;
       S.act(seq, btn(o.next || '다음', () => { Eng.cancel('why'); done({ clean, wrong: tries > 0 }); }, 'pri')); $('.acts .pri').focus({ preventScroll: true });
     };
     const onMove = async (m) => {
       const before = fen, nf = J.push(fen, m); if (!nf) return; S.moveFn = null; snd('move');
-      const last = k === p.sol.length - 1 || k >= 2 * (+p.t[1] || 1) - 2;
-      const good = mate ? J.isMate(nf) || (!last && m === p.sol[k]) : m === p.sol[0] || (p.alt || []).includes(m);
+      const last = deep ? k >= p.sol.length - 1 : k === p.sol.length - 1 || k >= 2 * (+p.t[1] || 1) - 2;
+      const good = mate ? J.isMate(nf) || ((!last || deep) && m === p.sol[k]) : deep ? m === p.sol[k] : m === p.sol[0] || (p.alt || []).includes(m);
       if (!good && p.t === 'my' && p.s != null && Eng.ready) { S.board.set({ fen: nf, last: m, moves: [], marks: [], arrows: [] }, m); const x = await Eng.search({ fen: nf, depth: 10, movetime: 900, tag: 'why' }); if (!alive()) return; if (x && x.lines[0] && p.s + x.lines[0].s <= 80) { o.okHead = '이 수도 좋아요. '; return finish(before, m, nf); } }
-      if (good && (J.isMate(nf) || !mate)) return finish(before, m, nf);
+      if (good && (J.isMate(nf) || (deep ? last : !mate))) return finish(before, m, nf);
       if (good) { // 여러 수 외통의 중간
         S.board.set({ fen: nf, last: m, moves: [], marks: [], arrows: [] }, m); S.note('ok', '좋은 시작이에요. 상대가 응수합니다.'); S.act(); await wait(800); if (!alive()) return;
-        const r = p.sol[k + 1]; fen = J.push(nf, r); k += 2; hint = 0; snd('move'); ready(r, r); S.note('info', '이어서 마무리하세요.'); return;
+        const r = p.sol[k + 1]; fen = J.push(nf, r); k += 2; hint = 0; snd('move'); ready(r, r); S.note('info', deep && !p.mate ? '이어서 가장 좋은 수를 찾으세요.' : '이어서 마무리하세요.'); return;
       }
       tries++; clean = false; snd('no'); S.board.set({ fen: nf, last: m, moves: [], arrows: [], marks: [{ sq: J.split(m)[1], k: 'no' }] }, m); S.act(); await wait(450); if (!alive()) return;
       const [why, reply] = await wrongReason(before, nf, m, mate, () => alive()); if (!alive()) return;
@@ -89,7 +89,7 @@ function runPuzzle(S, p, o) {
       S.note('no', why); if (tries >= 2) hint = Math.max(hint, Math.min(3, tries));
       S.act(btn('다시 해 보기', () => { S.note(); ready(k ? p.sol[k - 1] : p.last); if (hint) showHint(); }, 'pri')); $('.acts .pri').focus({ preventScroll: true });
     };
-    if (!o.keepTalk) S.say(o.ask || ASK[p.t]); else S.note();
+    if (!o.keepTalk) S.say(o.ask || (deep && p.mate ? `외통으로 가는 길이 있어요. ${p.mate}수 안에 끝내세요.` : deep && p.sol.length > 1 ? `${ASK.deep} 내 수를 ${Math.ceil(p.sol.length / 2)}번 이어서 둬요.` : ASK[p.t])); else S.note();
     ready(p.last && full(p.fen) === fen ? p.last : null);
   });
 }
